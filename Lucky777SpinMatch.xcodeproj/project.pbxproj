@@ -1,0 +1,444 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		037A494D8CC5415D9F4D5001 /* HTMLBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5011 /* HTMLBridge.swift */; };
+		037A494D8CC5415D9F4D5002 /* WebPortalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5012 /* WebPortalView.swift */; };
+		037A494D8CC5415D9F4D5003 /* WebPortalConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5013 /* WebPortalConfiguration.swift */; };
+		037A494D8CC5415D9F4D5004 /* WebPortalConfiguration.plist in Resources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5014 /* WebPortalConfiguration.plist */; };
+		037A494D8CC5415D9F4D5005 /* HTMLBridgeGeolocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5015 /* HTMLBridgeGeolocation.swift */; };
+		037A494D8CC5415D9F4D5006 /* HTMLBridgeAdjustSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5016 /* HTMLBridgeAdjustSnapshot.swift */; };
+		D2AB1F07A3814AB98EE727A1 /* StartupFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2AB1F07A3814AB98EE727A2 /* StartupFlow.swift */; };
+		037A494D8CC5415D9F4D5007 /* AdjustSdk in Frameworks */ = {isa = PBXBuildFile; productRef = 037A494D8CC5415D9F4D5017 /* AdjustSdk */; };
+		266C8C0F9776A0681D8A7034 /* CollectionScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = D995B55C12F3F7C40686460D /* CollectionScreens.swift */; };
+		5EA80FD338881DBDDC41BF01 /* Lucky777SpinMatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BEFD575C9D662D40717B91E /* Lucky777SpinMatchApp.swift */; };
+		6E3AAF0C26B34EA084CB21A0 /* LegalDocumentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E3AAF0C26B34EA084CB21A1 /* LegalDocumentView.swift */; };
+		6E3AAF0C26B34EA084CB21A2 /* Legal in Resources */ = {isa = PBXBuildFile; fileRef = 6E3AAF0C26B34EA084CB21A3 /* Legal */; };
+		8EE3CC043CB13B4FFC9557B3 /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15696D0AC01DAE2B666F8444 /* GameStore.swift */; };
+		A1C0D12844E048C6A1093001 /* BeadColors.json in Resources */ = {isa = PBXBuildFile; fileRef = A1C0D12844E048C6A1093002 /* BeadColors.json */; };
+		A1C0D12844E048C6A1093003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1C0D12844E048C6A1093004 /* PrivacyInfo.xcprivacy */; };
+		A1C0D12844E048C6A1093005 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = A1C0D12844E048C6A1093006 /* LaunchScreen.storyboard */; };
+		A1C0D12844E048C6A1093010 /* GameFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D12844E048C6A1093011 /* GameFlowTests.swift */; };
+		AD0A2AAC11FC11C8A7475C52 /* Visuals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7660EB53D4BF7607ECF0EEC5 /* Visuals.swift */; };
+		B42C5AA711535CF4EB311D33 /* GameModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4AA8CAD3F74B61AF532AEF0 /* GameModels.swift */; };
+		B44697731B2319CC24B3D3B5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 606CADC393505824F9C72423 /* Assets.xcassets */; };
+		C648BA88F05E49038502EDF4 /* images in Resources */ = {isa = PBXBuildFile; fileRef = 60EE3330859A49BE8B79E8F5 /* images */; };
+		D6087B290DDF9075D85A682D /* Audio in Resources */ = {isa = PBXBuildFile; fileRef = 1A26A16B07C5C2C117D256FD /* Audio */; };
+		DC025D5E41769BB0DE118487 /* FruitSpinCabinet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF63B270BDD2561CF95BE98 /* FruitSpinCabinet.swift */; };
+		E91D802BD6A72D0000000002 /* ReelsCabinet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E91D802BD6A72D0000000001 /* ReelsCabinet.swift */; };
+		F203C659D9803CC017157C26 /* BraceletScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B8C6243A70C68EEBCC5A1F /* BraceletScreens.swift */; };
+		FC77A804FEFBF84620FF1636 /* SpinScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD64DAAF66EA0129A2F42B0 /* SpinScreen.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A1C0D12844E048C6A1093012 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C3AC7D0E377C3FB51200F6E9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 42B0C307212AA46E4265519D;
+			remoteInfo = Lucky777SpinMatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		037A494D8CC5415D9F4D5011 /* HTMLBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLBridge.swift; sourceTree = "<group>"; };
+		037A494D8CC5415D9F4D5012 /* WebPortalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebPortalView.swift; sourceTree = "<group>"; };
+		037A494D8CC5415D9F4D5013 /* WebPortalConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebPortalConfiguration.swift; sourceTree = "<group>"; };
+		037A494D8CC5415D9F4D5014 /* WebPortalConfiguration.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = WebPortalConfiguration.plist; sourceTree = "<group>"; };
+		037A494D8CC5415D9F4D5015 /* HTMLBridgeGeolocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLBridgeGeolocation.swift; sourceTree = "<group>"; };
+		037A494D8CC5415D9F4D5016 /* HTMLBridgeAdjustSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLBridgeAdjustSnapshot.swift; sourceTree = "<group>"; };
+		D2AB1F07A3814AB98EE727A2 /* StartupFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupFlow.swift; sourceTree = "<group>"; };
+		10B8C6243A70C68EEBCC5A1F /* BraceletScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BraceletScreens.swift; sourceTree = "<group>"; };
+		15696D0AC01DAE2B666F8444 /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
+		1A26A16B07C5C2C117D256FD /* Audio */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Audio; sourceTree = "<group>"; };
+		2BEFD575C9D662D40717B91E /* Lucky777SpinMatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lucky777SpinMatchApp.swift; sourceTree = "<group>"; };
+		2DD64DAAF66EA0129A2F42B0 /* SpinScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpinScreen.swift; sourceTree = "<group>"; };
+		606CADC393505824F9C72423 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		60EE3330859A49BE8B79E8F5 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; name = images; path = images; sourceTree = SOURCE_ROOT; };
+		6E3AAF0C26B34EA084CB21A1 /* LegalDocumentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalDocumentView.swift; sourceTree = "<group>"; };
+		6E3AAF0C26B34EA084CB21A3 /* Legal */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Legal; sourceTree = "<group>"; };
+		7660EB53D4BF7607ECF0EEC5 /* Visuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Visuals.swift; sourceTree = "<group>"; };
+		7F8D5B7EEC60038E6B331F20 /* Lucky777SpinMatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Lucky777SpinMatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8AF63B270BDD2561CF95BE98 /* FruitSpinCabinet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FruitSpinCabinet.swift; sourceTree = "<group>"; };
+		A1C0D12844E048C6A1093002 /* BeadColors.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = BeadColors.json; sourceTree = "<group>"; };
+		A1C0D12844E048C6A1093004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1C0D12844E048C6A1093006 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		A1C0D12844E048C6A1093011 /* GameFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameFlowTests.swift; sourceTree = "<group>"; };
+		A1C0D12844E048C6A1093013 /* Lucky777SpinMatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = Lucky777SpinMatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D995B55C12F3F7C40686460D /* CollectionScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionScreens.swift; sourceTree = "<group>"; };
+		E91D802BD6A72D0000000001 /* ReelsCabinet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelsCabinet.swift; sourceTree = "<group>"; };
+		F4AA8CAD3F74B61AF532AEF0 /* GameModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameModels.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3EA0DA95C4A02AABC85F915A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				037A494D8CC5415D9F4D5007 /* AdjustSdk in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4946394FADDCD3DF316BE6AC /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7F8D5B7EEC60038E6B331F20 /* Lucky777SpinMatch.app */,
+				A1C0D12844E048C6A1093013 /* Lucky777SpinMatchUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8BDFDD7013A6997861C712D2 /* Lucky777SpinMatch */ = {
+			isa = PBXGroup;
+			children = (
+				10B8C6243A70C68EEBCC5A1F /* BraceletScreens.swift */,
+				D995B55C12F3F7C40686460D /* CollectionScreens.swift */,
+				F4AA8CAD3F74B61AF532AEF0 /* GameModels.swift */,
+				15696D0AC01DAE2B666F8444 /* GameStore.swift */,
+				2BEFD575C9D662D40717B91E /* Lucky777SpinMatchApp.swift */,
+				2DD64DAAF66EA0129A2F42B0 /* SpinScreen.swift */,
+				8AF63B270BDD2561CF95BE98 /* FruitSpinCabinet.swift */,
+				E91D802BD6A72D0000000001 /* ReelsCabinet.swift */,
+				7660EB53D4BF7607ECF0EEC5 /* Visuals.swift */,
+				606CADC393505824F9C72423 /* Assets.xcassets */,
+				A1C0D12844E048C6A1093006 /* LaunchScreen.storyboard */,
+				1A26A16B07C5C2C117D256FD /* Audio */,
+				A1C0D12844E048C6A1093002 /* BeadColors.json */,
+				A1C0D12844E048C6A1093004 /* PrivacyInfo.xcprivacy */,
+				6E3AAF0C26B34EA084CB21A1 /* LegalDocumentView.swift */,
+				6E3AAF0C26B34EA084CB21A3 /* Legal */,
+				037A494D8CC5415D9F4D5011 /* HTMLBridge.swift */,
+				037A494D8CC5415D9F4D5012 /* WebPortalView.swift */,
+				037A494D8CC5415D9F4D5013 /* WebPortalConfiguration.swift */,
+				037A494D8CC5415D9F4D5014 /* WebPortalConfiguration.plist */,
+				037A494D8CC5415D9F4D5015 /* HTMLBridgeGeolocation.swift */,
+				037A494D8CC5415D9F4D5016 /* HTMLBridgeAdjustSnapshot.swift */,
+				D2AB1F07A3814AB98EE727A2 /* StartupFlow.swift */,
+			);
+			path = Lucky777SpinMatch;
+			sourceTree = "<group>";
+		};
+		A1C0D12844E048C6A1093014 /* Lucky777SpinMatchUITests */ = {
+			isa = PBXGroup;
+			children = (
+				A1C0D12844E048C6A1093011 /* GameFlowTests.swift */,
+			);
+			path = Lucky777SpinMatchUITests;
+			sourceTree = "<group>";
+		};
+		F57E2EB6F5FC9D46218F155D = {
+			isa = PBXGroup;
+			children = (
+				8BDFDD7013A6997861C712D2 /* Lucky777SpinMatch */,
+				A1C0D12844E048C6A1093014 /* Lucky777SpinMatchUITests */,
+				60EE3330859A49BE8B79E8F5 /* images */,
+				4946394FADDCD3DF316BE6AC /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42B0C307212AA46E4265519D /* Lucky777SpinMatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B43AB439BA35E424C2C7A30D /* Build configuration list for PBXNativeTarget "Lucky777SpinMatch" */;
+			buildPhases = (
+				0E2572ACD2BF98C896E06DC8 /* Sources */,
+				3EA0DA95C4A02AABC85F915A /* Frameworks */,
+				F2FE2EC29015C771E438E2F1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Lucky777SpinMatch;
+			packageProductDependencies = (
+				037A494D8CC5415D9F4D5017 /* AdjustSdk */,
+			);
+			productName = Lucky777SpinMatch;
+			productReference = 7F8D5B7EEC60038E6B331F20 /* Lucky777SpinMatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A1C0D12844E048C6A1093015 /* Lucky777SpinMatchUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1C0D12844E048C6A1093016 /* Build configuration list for PBXNativeTarget "Lucky777SpinMatchUITests" */;
+			buildPhases = (
+				A1C0D12844E048C6A1093017 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A1C0D12844E048C6A1093018 /* PBXTargetDependency */,
+			);
+			name = Lucky777SpinMatchUITests;
+			productName = Lucky777SpinMatchUITests;
+			productReference = A1C0D12844E048C6A1093013 /* Lucky777SpinMatchUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		C3AC7D0E377C3FB51200F6E9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2710;
+			};
+			buildConfigurationList = 6B0E041B75B9A7731DE6B69C /* Build configuration list for PBXProject "Lucky777SpinMatch" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = F57E2EB6F5FC9D46218F155D;
+			packageReferences = (
+				037A494D8CC5415D9F4D5018 /* XCRemoteSwiftPackageReference "ios_sdk" */,
+			);
+			productRefGroup = 4946394FADDCD3DF316BE6AC /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				42B0C307212AA46E4265519D /* Lucky777SpinMatch */,
+				A1C0D12844E048C6A1093015 /* Lucky777SpinMatchUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F2FE2EC29015C771E438E2F1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B44697731B2319CC24B3D3B5 /* Assets.xcassets in Resources */,
+				A1C0D12844E048C6A1093005 /* LaunchScreen.storyboard in Resources */,
+				D6087B290DDF9075D85A682D /* Audio in Resources */,
+				C648BA88F05E49038502EDF4 /* images in Resources */,
+				A1C0D12844E048C6A1093001 /* BeadColors.json in Resources */,
+				A1C0D12844E048C6A1093003 /* PrivacyInfo.xcprivacy in Resources */,
+				6E3AAF0C26B34EA084CB21A2 /* Legal in Resources */,
+				037A494D8CC5415D9F4D5004 /* WebPortalConfiguration.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0E2572ACD2BF98C896E06DC8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F203C659D9803CC017157C26 /* BraceletScreens.swift in Sources */,
+				266C8C0F9776A0681D8A7034 /* CollectionScreens.swift in Sources */,
+				B42C5AA711535CF4EB311D33 /* GameModels.swift in Sources */,
+				8EE3CC043CB13B4FFC9557B3 /* GameStore.swift in Sources */,
+				5EA80FD338881DBDDC41BF01 /* Lucky777SpinMatchApp.swift in Sources */,
+				FC77A804FEFBF84620FF1636 /* SpinScreen.swift in Sources */,
+				DC025D5E41769BB0DE118487 /* FruitSpinCabinet.swift in Sources */,
+				E91D802BD6A72D0000000002 /* ReelsCabinet.swift in Sources */,
+				AD0A2AAC11FC11C8A7475C52 /* Visuals.swift in Sources */,
+				6E3AAF0C26B34EA084CB21A0 /* LegalDocumentView.swift in Sources */,
+				037A494D8CC5415D9F4D5001 /* HTMLBridge.swift in Sources */,
+				037A494D8CC5415D9F4D5002 /* WebPortalView.swift in Sources */,
+				037A494D8CC5415D9F4D5003 /* WebPortalConfiguration.swift in Sources */,
+				037A494D8CC5415D9F4D5005 /* HTMLBridgeGeolocation.swift in Sources */,
+				037A494D8CC5415D9F4D5006 /* HTMLBridgeAdjustSnapshot.swift in Sources */,
+				D2AB1F07A3814AB98EE727A1 /* StartupFlow.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1C0D12844E048C6A1093017 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1C0D12844E048C6A1093010 /* GameFlowTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A1C0D12844E048C6A1093018 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 42B0C307212AA46E4265519D /* Lucky777SpinMatch */;
+			targetProxy = A1C0D12844E048C6A1093012 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		51D68B98CE4C5948D1E58AA6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		91CAEF794523657B5DCCFC23 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Lucky 777";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lucky 777 uses your location to suggest a shipping address in Make It Real or verify your region in Lucky Fizz.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Lucky 777 adds the three bracelet views and images you choose from the web portal to Photos.";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow Lucky 777 and Lucky Fizz to measure which advertising campaigns led to your visit.";
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lucky777.spinmatch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A1C0D12844E048C6A1093019 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lucky777.spinmatch.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Lucky777SpinMatch;
+			};
+			name = Debug;
+		};
+		A1C0D12844E048C6A1093020 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lucky777.spinmatch.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Lucky777SpinMatch;
+			};
+			name = Release;
+		};
+		C1703922598D59E2F88C6959 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_TESTABILITY = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Lucky 777";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lucky 777 uses your location to suggest a shipping address in Make It Real or verify your region in Lucky Fizz.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Lucky 777 adds the three bracelet views and images you choose from the web portal to Photos.";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow Lucky 777 and Lucky Fizz to measure which advertising campaigns led to your visit.";
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lucky777.spinmatch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		FF7F6C91FEC40E1855F2A4A7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6B0E041B75B9A7731DE6B69C /* Build configuration list for PBXProject "Lucky777SpinMatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				51D68B98CE4C5948D1E58AA6 /* Debug */,
+				FF7F6C91FEC40E1855F2A4A7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1C0D12844E048C6A1093016 /* Build configuration list for PBXNativeTarget "Lucky777SpinMatchUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1C0D12844E048C6A1093019 /* Debug */,
+				A1C0D12844E048C6A1093020 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B43AB439BA35E424C2C7A30D /* Build configuration list for PBXNativeTarget "Lucky777SpinMatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C1703922598D59E2F88C6959 /* Debug */,
+				91CAEF794523657B5DCCFC23 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		037A494D8CC5415D9F4D5018 /* XCRemoteSwiftPackageReference "ios_sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/adjust/ios_sdk.git";
+			requirement = {
+				kind = exactVersion;
+				version = 5.4.6;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		037A494D8CC5415D9F4D5017 /* AdjustSdk */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 037A494D8CC5415D9F4D5018 /* XCRemoteSwiftPackageReference "ios_sdk" */;
+			productName = AdjustSdk;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = C3AC7D0E377C3FB51200F6E9 /* Project object */;
+}
