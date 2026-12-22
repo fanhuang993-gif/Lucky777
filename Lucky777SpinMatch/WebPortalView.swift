@@ -62,7 +62,7 @@ struct WebPortalView: View {
                 }
             case .fullScreen(let topInset):
                 VStack(spacing: 0) {
-                    Color.black.frame(height: topInset)
+                    Color.black.frame(height: max(0, topInset - 10))
                     pageContent
                 }
                 .background(Color.black.ignoresSafeArea())

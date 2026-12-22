@@ -115,10 +115,7 @@ private struct StartupPage {
 
         let settings = result.configuration
         guard settings.appID == Bundle.main.bundleIdentifier,
-              let entry = WebPortalEntry(remoteURL: settings.links.content[environment]?.entryURL),
-              let items = URLComponents(url: entry.url, resolvingAgainstBaseURL: false)?.queryItems,
-              items.filter({ $0.name == "mApp" }).map(\.value) == ["5"],
-              items.filter({ $0.name == "debug" }).map(\.value) == (environment == "debug" ? ["1"] : []) else {
+              let entry = WebPortalEntry(remoteURL: settings.links.content[environment]?.entryURL) else {
             throw StartupFailure.configuration
         }
         let portal = WebPortalConfiguration(

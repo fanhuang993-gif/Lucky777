@@ -2,24 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleDevelopmentRegion</key>
-	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>$(INFOPLIST_KEY_CFBundleDisplayName)</string>
-	<key>CFBundleExecutable</key>
-	<string>$(EXECUTABLE_NAME)</string>
-	<key>CFBundleIdentifier</key>
-	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-	<key>CFBundleInfoDictionaryVersion</key>
-	<string>6.0</string>
-	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
-	<key>CFBundlePackageType</key>
-	<string>APPL</string>
-	<key>CFBundleShortVersionString</key>
-	<string>$(MARKETING_VERSION)</string>
-	<key>CFBundleVersion</key>
-	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<string>Lucky 777</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -31,28 +15,13 @@
 			</array>
 		</dict>
 	</array>
-	<key>LSApplicationCategoryType</key>
-	<string>public.app-category.games</string>
-	<key>LSRequiresIPhoneOS</key>
-	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>$(INFOPLIST_KEY_NSLocationWhenInUseUsageDescription)</string>
+	<string>Use your location to suggest a shipping address when you tap Use My Location in Make It Real, or to check your region when you request a location check on the website.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>$(INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription)</string>
+	<string>Save your bracelet previews and images you choose from the website to Photos.</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>$(INFOPLIST_KEY_NSUserTrackingUsageDescription)</string>
+	<string>Allow Lucky 777 to measure which advertising campaigns led to your visit.</string>
 	<key>UILaunchStoryboardName</key>
-	<string>$(INFOPLIST_KEY_UILaunchStoryboardName)</string>
-	<key>UISupportedInterfaceOrientations</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-	</array>
-	<key>UISupportedInterfaceOrientations~ipad</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationPortraitUpsideDown</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
+	<string>LaunchScreen</string>
 </dict>
 </plist>

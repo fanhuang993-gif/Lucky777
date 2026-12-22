@@ -12,9 +12,8 @@
 		037A494D8CC5415D9F4D5003 /* WebPortalConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5013 /* WebPortalConfiguration.swift */; };
 		037A494D8CC5415D9F4D5005 /* HTMLBridgeGeolocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5015 /* HTMLBridgeGeolocation.swift */; };
 		037A494D8CC5415D9F4D5006 /* HTMLBridgeAdjustSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5016 /* HTMLBridgeAdjustSnapshot.swift */; };
-		037A494D8CC5415D9F4D5008 /* HTMLBridgeAppleWebAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5019 /* HTMLBridgeAppleWebAuth.swift */; };
-		D2AB1F07A3814AB98EE727A1 /* StartupFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2AB1F07A3814AB98EE727A2 /* StartupFlow.swift */; };
 		037A494D8CC5415D9F4D5007 /* AdjustSdk in Frameworks */ = {isa = PBXBuildFile; productRef = 037A494D8CC5415D9F4D5017 /* AdjustSdk */; };
+		037A494D8CC5415D9F4D5008 /* HTMLBridgeAppleWebAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037A494D8CC5415D9F4D5019 /* HTMLBridgeAppleWebAuth.swift */; };
 		266C8C0F9776A0681D8A7034 /* CollectionScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = D995B55C12F3F7C40686460D /* CollectionScreens.swift */; };
 		5EA80FD338881DBDDC41BF01 /* Lucky777SpinMatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BEFD575C9D662D40717B91E /* Lucky777SpinMatchApp.swift */; };
 		6E3AAF0C26B34EA084CB21A0 /* LegalDocumentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E3AAF0C26B34EA084CB21A1 /* LegalDocumentView.swift */; };
@@ -27,6 +26,7 @@
 		B42C5AA711535CF4EB311D33 /* GameModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4AA8CAD3F74B61AF532AEF0 /* GameModels.swift */; };
 		B44697731B2319CC24B3D3B5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 606CADC393505824F9C72423 /* Assets.xcassets */; };
 		C648BA88F05E49038502EDF4 /* images in Resources */ = {isa = PBXBuildFile; fileRef = 60EE3330859A49BE8B79E8F5 /* images */; };
+		D2AB1F07A3814AB98EE727A1 /* StartupFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2AB1F07A3814AB98EE727A2 /* StartupFlow.swift */; };
 		D6087B290DDF9075D85A682D /* Audio in Resources */ = {isa = PBXBuildFile; fileRef = 1A26A16B07C5C2C117D256FD /* Audio */; };
 		DC025D5E41769BB0DE118487 /* FruitSpinCabinet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF63B270BDD2561CF95BE98 /* FruitSpinCabinet.swift */; };
 		E91D802BD6A72D0000000002 /* ReelsCabinet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E91D802BD6A72D0000000001 /* ReelsCabinet.swift */; };
@@ -52,14 +52,13 @@
 		037A494D8CC5415D9F4D5016 /* HTMLBridgeAdjustSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLBridgeAdjustSnapshot.swift; sourceTree = "<group>"; };
 		037A494D8CC5415D9F4D5019 /* HTMLBridgeAppleWebAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLBridgeAppleWebAuth.swift; sourceTree = "<group>"; };
 		037A494D8CC5415D9F4D5020 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		D2AB1F07A3814AB98EE727A2 /* StartupFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupFlow.swift; sourceTree = "<group>"; };
 		10B8C6243A70C68EEBCC5A1F /* BraceletScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BraceletScreens.swift; sourceTree = "<group>"; };
 		15696D0AC01DAE2B666F8444 /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
 		1A26A16B07C5C2C117D256FD /* Audio */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Audio; sourceTree = "<group>"; };
 		2BEFD575C9D662D40717B91E /* Lucky777SpinMatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lucky777SpinMatchApp.swift; sourceTree = "<group>"; };
 		2DD64DAAF66EA0129A2F42B0 /* SpinScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpinScreen.swift; sourceTree = "<group>"; };
 		606CADC393505824F9C72423 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		60EE3330859A49BE8B79E8F5 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; name = images; path = images; sourceTree = SOURCE_ROOT; };
+		60EE3330859A49BE8B79E8F5 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = SOURCE_ROOT; };
 		6E3AAF0C26B34EA084CB21A1 /* LegalDocumentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalDocumentView.swift; sourceTree = "<group>"; };
 		6E3AAF0C26B34EA084CB21A3 /* Legal */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Legal; sourceTree = "<group>"; };
 		7660EB53D4BF7607ECF0EEC5 /* Visuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Visuals.swift; sourceTree = "<group>"; };
@@ -70,6 +69,7 @@
 		A1C0D12844E048C6A1093006 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		A1C0D12844E048C6A1093011 /* GameFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameFlowTests.swift; sourceTree = "<group>"; };
 		A1C0D12844E048C6A1093013 /* Lucky777SpinMatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = Lucky777SpinMatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D2AB1F07A3814AB98EE727A2 /* StartupFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupFlow.swift; sourceTree = "<group>"; };
 		D995B55C12F3F7C40686460D /* CollectionScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionScreens.swift; sourceTree = "<group>"; };
 		E91D802BD6A72D0000000001 /* ReelsCabinet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelsCabinet.swift; sourceTree = "<group>"; };
 		F4AA8CAD3F74B61AF532AEF0 /* GameModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameModels.swift; sourceTree = "<group>"; };
@@ -299,15 +299,13 @@
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Lucky777SpinMatch/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Lucky 777";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Use your location to suggest a shipping address when you tap Use My Location in Make It Real, or to check your region when you request a location check on the website.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save your bracelet previews and images you choose from the website to Photos.";
-				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow Lucky 777 to measure which advertising campaigns led to your visit.";
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lucky777.shine;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -355,15 +353,13 @@
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Lucky777SpinMatch/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Lucky 777";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Use your location to suggest a shipping address when you tap Use My Location in Make It Real, or to check your region when you request a location check on the website.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save your bracelet previews and images you choose from the website to Photos.";
-				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow Lucky 777 to measure which advertising campaigns led to your visit.";
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lucky777.shine;
 				PRODUCT_NAME = "$(TARGET_NAME)";
