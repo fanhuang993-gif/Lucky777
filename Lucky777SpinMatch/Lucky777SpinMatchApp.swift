@@ -2,13 +2,14 @@ import SwiftUI
 
 @main
 struct Lucky777SpinMatchApp: App {
+    @AppStorage("webPortal.language", store: .standard) private var portalLanguage = ""
     @StateObject private var store = GameStore(
         defaults: Self.defaults,
         customizationDirectoryName: Self.testSuite ?? "CustomizationRequests"
     )
 
     init() {
-        HTMLBridgeAdjustSnapshot.current?.startSDK()
+        _ = WebPortalConfiguration.isFirstAppOpen
     }
 
     private static var testSuite: String? {
@@ -30,6 +31,7 @@ struct Lucky777SpinMatchApp: App {
             StartupFlowView(skipStartup: Self.testSuite != nil)
                 .environmentObject(store)
                 .defaultAppStorage(store.defaults)
+                .environment(\.locale, portalLanguage.isEmpty ? .autoupdatingCurrent : Locale(identifier: portalLanguage))
                 .tint(Palette.rose)
         }
     }
@@ -59,6 +61,7 @@ private enum ArcadeRoute: Equatable {
 }
 
 struct ArcadeView: View {
+    var portalConfiguration: WebPortalConfiguration?
     @EnvironmentObject private var store: GameStore
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -282,17 +285,15 @@ struct ArcadeView: View {
                         .foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 10)
-                    settingsDivider
-                    settingsRow("Contact Lucky 777", icon: "envelope") {
-                        if let url = URL(string: "mailto:mail@ecotechnologies.yachts") {
-                            openURL(url)
-                        }
+                    if let contact = portalConfiguration?.contact {
+                        settingsDivider
+                        settingsRow("Contact Lucky 777", icon: "envelope") { openURL(contact) }
                     }
                 }
 
-                if WebPortalConfiguration.current != nil {
+                if portalConfiguration != nil {
                     settingsGroup("Online") {
-                        settingsRow("Lucky Fizz", icon: "globe") { webPortalVisible = true }
+                        settingsRow("Website", icon: "globe") { webPortalVisible = true }
                             .accessibilityIdentifier("settings-web-portal")
                     }
                 }
@@ -321,11 +322,11 @@ struct ArcadeView: View {
         .presentationDetents([.height(465), .large])
         .presentationContentInteraction(.scrolls)
         .sheet(item: $legalDocument) { document in
-            LegalDocumentView(document: document)
+            LegalDocumentView(document: document, entry: portalConfiguration?.entry(for: document))
         }
         .sheet(isPresented: $webPortalVisible) {
-            if let configuration = WebPortalConfiguration.current {
-                WebPortalView(entryURLs: configuration.entryURLs)
+            if let portalConfiguration {
+                WebPortalView(entry: portalConfiguration.entry, appleReturnURI: portalConfiguration.appleReturnURI)
             }
         }
     }

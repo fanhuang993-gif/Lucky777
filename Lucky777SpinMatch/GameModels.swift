@@ -266,7 +266,7 @@ enum BraceletLayout: String, CaseIterable, Codable, Identifiable {
 }
 
 struct GameSettings: Codable, Equatable {
-    var selected: [Theme] = [.crystal]
+    var selected: [Theme] = [.crystal, .fruit]
     var weights: [Theme: Int] = [:]
     var sound = true
     var music = false

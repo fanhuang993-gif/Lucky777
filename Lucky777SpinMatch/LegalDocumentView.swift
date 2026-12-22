@@ -13,15 +13,13 @@ enum LegalDocument: String, Identifiable {
         case .terms: "Terms of Use"
         }
     }
-
-    var fileURL: URL? {
-        Bundle.main.url(forResource: rawValue, withExtension: "html", subdirectory: "Legal")
-    }
 }
 
 struct LegalDocumentView: View {
     @Environment(\.dismiss) private var dismiss
     let document: LegalDocument
+    let entry: WebPortalEntry?
+    @State private var failed = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,8 +38,8 @@ struct LegalDocumentView: View {
             .padding(.top, 20)
             .padding(.bottom, 8)
 
-            if let url = document.fileURL {
-                LegalWebPage(url: url)
+            if let entry, !failed {
+                LegalWebPage(entry: entry, failed: { failed = true })
                     .ignoresSafeArea(edges: .bottom)
             } else {
                 ContentUnavailableView(document.title, systemImage: "doc.text", description: Text("This page is unavailable."))
@@ -57,42 +55,62 @@ struct LegalDocumentView: View {
 
 private struct LegalWebPage: UIViewRepresentable {
     @Environment(\.openURL) private var openURL
-    let url: URL
+    let entry: WebPortalEntry
+    let failed: () -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(openURL: openURL) }
+    func makeCoordinator() -> Coordinator { Coordinator(page: self) }
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.accessibilityIdentifier = "legal-web-page"
         webView.navigationDelegate = context.coordinator
-        webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        webView.load(URLRequest(url: entry.url, timeoutInterval: 25))
         return webView
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKNavigationDelegate {
-        let openURL: OpenURLAction
+        let page: LegalWebPage
 
-        init(openURL: OpenURLAction) { self.openURL = openURL }
+        init(page: LegalWebPage) { self.page = page }
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            guard let url = action.request.url else {
-                decisionHandler(.cancel)
-                return
-            }
-            if url.isFileURL {
+            if action.targetFrame?.isMainFrame == true && page.entry.contains(action.request.url) {
                 decisionHandler(.allow)
             } else {
                 decisionHandler(.cancel)
-                if action.navigationType == .linkActivated,
+                if action.navigationType == .linkActivated, action.sourceFrame.isMainFrame,
+                   let url = action.request.url,
                    ["https", "mailto"].contains(url.scheme?.lowercased() ?? "") {
-                    openURL(url)
+                    page.openURL(url)
+                } else if action.targetFrame?.isMainFrame == true {
+                    page.failed()
                 }
             }
+        }
+
+        func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                     decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+            if response.isForMainFrame, page.entry.contains(response.response.url), response.canShowMIMEType,
+               let http = response.response as? HTTPURLResponse, (200..<300).contains(http.statusCode) {
+                decisionHandler(.allow)
+            } else {
+                decisionHandler(.cancel)
+                if response.isForMainFrame { page.failed() }
+            }
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            page.failed()
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            page.failed()
         }
     }
 }

@@ -14,23 +14,30 @@ final class HTMLBridgeAdjustSnapshot: NSObject, AdjustDelegate {
     }
 
     static let didChange = Notification.Name("Lucky777.adjustSnapshotDidChange")
-    static let current: HTMLBridgeAdjustSnapshot? = {
-        guard let configuration = WebPortalConfiguration.current else { return nil }
-        return HTMLBridgeAdjustSnapshot(
-            appToken: configuration.adjustAppToken, environment: configuration.adjustEnvironment
-        )
-    }()
+    private(set) static var current: HTMLBridgeAdjustSnapshot?
+
+    static func configure(remoteAppToken: String?) {
+        guard current == nil, let remoteAppToken else { return }
+        #if DEBUG
+        let environment = BuildEnvironment.test
+        #else
+        let environment = BuildEnvironment.production
+        #endif
+        let snapshot = HTMLBridgeAdjustSnapshot(appToken: remoteAppToken, environment: environment)
+        current = snapshot
+        snapshot?.updateAuthorization()
+    }
 
     private let config: ADJConfig
     private let appToken: String
     private let cacheKey: String
     private var cache: [String: Any] = [:]
-    private lazy var persistentID: UUID = {
+    private lazy var persistentID: String = {
         let defaults = UserDefaults.standard
         let key = "reportSdk.adjust.installID"
-        if let value = defaults.string(forKey: key), let id = UUID(uuidString: value) { return id }
-        let id = UUID()
-        defaults.set(id.uuidString, forKey: key)
+        if let value = defaults.string(forKey: key), let id = UUID(uuidString: value) { return id.uuidString }
+        let id = WebPortalConfiguration.deviceID
+        defaults.set(id, forKey: key)
         return id
     }()
     private var started = false
@@ -51,41 +58,30 @@ final class HTMLBridgeAdjustSnapshot: NSObject, AdjustDelegate {
         }
     }
 
-    func startSDK() {
-        guard !started else { return }
+    private func startSDK() {
         started = true
-        enabled = ATTrackingManager.trackingAuthorizationStatus == .authorized
-        // Set the prelaunch state so a previously enabled SDK respects current consent.
-        setSDKEnabled(enabled)
         config.delegate = self
         config.logLevel = .error
+        // Restore the enabled state of SDK installs that were previously disabled.
+        Adjust.enable()
         Adjust.initSdk(config)
-        if enabled {
-            readSDKValues()
-        }
     }
 
     func updateAuthorization() {
-        guard started else {
-            startSDK()
-            return
-        }
         let authorized = ATTrackingManager.trackingAuthorizationStatus == .authorized
         guard authorized != enabled else { return }
         enabled = authorized
-        setSDKEnabled(authorized)
         if authorized {
+            if started {
+                Adjust.enable()
+            } else {
+                startSDK()
+            }
             readSDKValues()
-        }
-        NotificationCenter.default.post(name: Self.didChange, object: self)
-    }
-
-    private func setSDKEnabled(_ enabled: Bool) {
-        if enabled {
-            Adjust.enable()
         } else {
             Adjust.disable()
         }
+        NotificationCenter.default.post(name: Self.didChange, object: self)
     }
 
     private func readSDKValues() {
@@ -101,9 +97,8 @@ final class HTMLBridgeAdjustSnapshot: NSObject, AdjustDelegate {
         var fields = authorized ? cache : [:]
         fields["ad_app_token"] = appToken
         fields["pkg_name"] = Bundle.main.bundleIdentifier
-        if authorized {
-            fields["ios_id"] = persistentID.uuidString
-        }
+        fields["device_id"] = WebPortalConfiguration.deviceID
+        fields["ios_id"] = persistentID
         fields["jsonResponse"] = fields["jsonResponse"] ?? NSNull()
         return fields
     }

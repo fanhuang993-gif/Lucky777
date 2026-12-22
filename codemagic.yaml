@@ -1,0 +1,51 @@
+workflows:
+  lucky777-ios:
+    name: Lucky777 iOS - App Store Connect
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Lucky777 App Store Connect
+    environment:
+      xcode: "27.1"
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.lucky777.shine
+      vars:
+        APP_STORE_APPLE_ID: "6849769772"
+        XCODE_PROJECT: Lucky777SpinMatch.xcodeproj
+        XCODE_SCHEME: Lucky777SpinMatch
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    scripts:
+      - name: Apply App Store signing profiles
+        script: xcode-project use-profiles
+      - name: Archive and export the iOS app
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          latest_build=$(app-store-connect get-latest-testflight-build-number \
+            --platform IOS --all-versions "$APP_STORE_APPLE_ID")
+          latest_build=${latest_build:-0}
+          if [[ ! $latest_build =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "Unexpected App Store Connect build number: $latest_build" >&2
+            exit 1
+          fi
+          build_number=$((10#${latest_build%%.*} + 1))
+
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME" \
+            --config Release \
+            --archive-xcargs "COMPILER_INDEX_STORE_ENABLE=NO CURRENT_PROJECT_VERSION=$build_number"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration

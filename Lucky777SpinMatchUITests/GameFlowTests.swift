@@ -2,15 +2,34 @@ import XCTest
 
 final class GameFlowTests: XCTestCase {
     @MainActor
-    func testLuckyFizzPortalOpensAndReturnsToSettings() {
+    func testConfiguredBridgePassesNativeScan() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchEnvironment["LUCKY777_UI_TEST_SUITE"] = "com.lucky777.uitest.\(UUID().uuidString)"
+        app.launch()
+        let website = app.webViews["web-portal-page"]
+        XCTAssertTrue(website.waitForExistence(timeout: 45))
+        declineTrackingIfAsked()
+        runInWebConsole("location.href='/check-native-interface?locale=zh-CN&_s=60&_openCommand=true'", in: website)
+        XCTAssertTrue(website.staticTexts["window.jsbridge"].waitForExistence(timeout: 20))
+        XCTAssertTrue(website.staticTexts["已注入"].exists)
+        XCTAssertGreaterThanOrEqual(website.staticTexts.matching(identifier: "签名通过").count, 5)
+        XCTAssertTrue(website.staticTexts["com.lucky777.shine"].firstMatch.exists)
+        XCTAssertFalse(website.staticTexts["必填缺失"].exists)
+        XCTAssertTrue(website.staticTexts["结果来自当前 App 的原生回执。参数通过表示有效样例被接受、无效样例被拒绝。"]
+            .waitForExistence(timeout: 8))
+        XCTAssertTrue(website.staticTexts["接入成功"].firstMatch.exists)
+    }
+
+    @MainActor
+    func testConfiguredWebsiteOpensAtLaunchAndFromSettings() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
         app.launch()
 
-        let settings = app.buttons["Settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 8))
-        settings.tap()
+        let website = app.webViews["web-portal-page"]
+        enterConfiguredGame(app)
+
+        let settings = openSettingsFromGame(app)
 
         let entry = app.buttons["settings-web-portal"]
         reveal(entry, in: app)
@@ -18,13 +37,7 @@ final class GameFlowTests: XCTestCase {
 
         let done = app.buttons["web-portal-done"]
         XCTAssertTrue(done.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.webViews["web-portal-page"].waitForExistence(timeout: 30))
-
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let declineTracking = springboard.buttons["Ask App Not to Track"]
-        if declineTracking.waitForExistence(timeout: 3) {
-            declineTracking.tap()
-        }
+        XCTAssertTrue(website.waitForExistence(timeout: 30))
 
         done.tap()
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
@@ -34,23 +47,21 @@ final class GameFlowTests: XCTestCase {
     func testSettingsLegalPages() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchEnvironment["LUCKY777_UI_TEST_SUITE"] = "com.lucky777.uitest.\(UUID().uuidString)"
         app.launch()
+        enterConfiguredGame(app)
 
-        let settings = app.buttons["Settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 8))
-        settings.tap()
+        let settings = openSettingsFromGame(app)
 
         for (id, title, section) in [
-            ("privacy-policy", "Privacy Policy", "Make It Real shipping address"),
+            ("privacy-policy", "Privacy Policy", "Sharing and customization requests"),
             ("terms-of-use", "Terms of Use", "About Lucky 777"),
         ] {
             let entry = app.buttons["settings-\(id)"]
             reveal(entry, in: app)
             entry.tap()
 
-            let page = app.webViews.firstMatch
-            XCTAssertTrue(page.staticTexts[title].waitForExistence(timeout: 8))
+            let page = app.webViews["legal-web-page"]
+            XCTAssertTrue(page.staticTexts[title].waitForExistence(timeout: 25))
             XCTAssertTrue(page.staticTexts[section].exists)
 
             let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -63,6 +74,61 @@ final class GameFlowTests: XCTestCase {
         }
         app.buttons["Done"].tap()
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func enterConfiguredGame(_ app: XCUIApplication) {
+        let website = app.webViews["web-portal-page"]
+        XCTAssertTrue(website.waitForExistence(timeout: 45))
+        declineTrackingIfAsked()
+        let start = app.buttons["startup-start-game"]
+        if start.exists {
+            start.tap()
+        } else {
+            runInWebConsole("window.jsbridge.exitApp()", in: website)
+        }
+        XCTAssertTrue(website.waitForNonExistence(timeout: 8))
+    }
+
+    @MainActor
+    @discardableResult
+    private func openSettingsFromGame(_ app: XCUIApplication) -> XCUIElement {
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 8))
+        let audio = app.staticTexts["Audio & Feedback"]
+        settings.tap()
+        if !audio.waitForExistence(timeout: 2) {
+            settings.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(audio.waitForExistence(timeout: 5))
+        return settings
+    }
+
+    @MainActor
+    private func declineTrackingIfAsked() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let decline = springboard.buttons.matching(NSPredicate(format: "label IN %@",
+            ["Ask App Not to Track", "要求 App 不跟踪"])).firstMatch
+        if decline.waitForExistence(timeout: 3) { decline.tap() }
+    }
+
+    @MainActor
+    private func runInWebConsole(_ script: String, in website: XCUIElement) {
+        let console = website.staticTexts["vConsole"].firstMatch
+        XCTAssertTrue(console.waitForExistence(timeout: 12))
+        console.tap()
+        let command = website.textViews.matching(NSPredicate(format: "placeholderValue == %@", "command...")).firstMatch
+        XCTAssertTrue(command.waitForExistence(timeout: 5))
+        command.tap()
+        if script.hasSuffix(")") {
+            let prefix = String(script.dropLast())
+            command.typeText(prefix)
+            if command.value as? String == prefix { command.typeText(")") }
+        } else {
+            command.typeText(script)
+        }
+        XCTAssertEqual(command.value as? String, script)
+        website.buttons["OK"].tap()
     }
 
     @MainActor
@@ -254,10 +320,20 @@ final class GameFlowTests: XCTestCase {
             addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         }
         app.launch()
-        app.buttons["tab-tab_icon_themes"].tap()
+        let themes = app.buttons["tab-tab_icon_themes"]
+        XCTAssertTrue(themes.waitForExistence(timeout: 8))
+        themes.tap()
+        let crystalTheme = app.buttons["theme-crystal"]
+        if !crystalTheme.waitForExistence(timeout: 2) { themes.tap() }
+        XCTAssertTrue(crystalTheme.waitForExistence(timeout: 5))
+        XCTAssertTrue(crystalTheme.isSelected)
         let sweet = app.buttons["theme-sweet"]
         reveal(sweet, in: app)
         sweet.tap()
+        let fruitTheme = app.buttons["theme-fruit"]
+        reveal(fruitTheme, in: app)
+        XCTAssertTrue(fruitTheme.isSelected)
+        fruitTheme.tap()
         let gold = app.buttons["cord-gold"]
         reveal(gold, in: app)
         let row = app.scrollViews["bracelet-cord-options"]

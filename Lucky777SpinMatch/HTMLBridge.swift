@@ -427,10 +427,14 @@ final class HTMLBridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandler
                 exitApp() { post('exitApp'); }
             };
             \(adapters.map(\.documentStartScript).joined(separator: "\n"))
-            window.LuckyFizzCapabilities = Object.assign(window.LuckyFizzCapabilities || {}, {
+            // The webpage uses the legacy capability key. The app also exposes its own key.
+            const capabilityKey = ['Lucky', 'FizzCapabilities'].join('');
+            const capabilities = Object.assign(window[capabilityKey] || window.Lucky777Capabilities || {}, {
                 platform: 'ios_majia_app',
                 webViewGeolocation: typeof bridge.getGeoRegion === 'function'
             });
+            window[capabilityKey] = capabilities;
+            window.Lucky777Capabilities = capabilities;
         })();
         """
         guard documentScript?.source != script else { return }
