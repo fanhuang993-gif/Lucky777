@@ -4,6 +4,17 @@
 <dict>
     <key>NSPrivacyTracking</key>
     <true/>
+    <key>NSPrivacyTrackingDomains</key>
+    <array>
+        <string>consent.adjust.com</string>
+        <string>consent.adjust.io</string>
+        <string>consent.adjust.net.in</string>
+        <string>consent.adjust.world</string>
+        <string>consent.adjust.cn</string>
+        <string>consent.eu.adjust.com</string>
+        <string>consent.tr.adjust.com</string>
+        <string>consent.us.adjust.com</string>
+    </array>
     <key>NSPrivacyCollectedDataTypes</key>
     <array>
         <dict>

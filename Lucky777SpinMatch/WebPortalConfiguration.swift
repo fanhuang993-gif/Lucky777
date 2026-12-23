@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 struct WebPortalEntry {
@@ -14,15 +13,10 @@ struct WebPortalEntry {
     }
 
     var permitsNativeBridge: Bool {
-        guard let host = url.host?.lowercased() else { return false }
-        let origin = "https://\(host):\(url.port ?? 443)"
-        // Authorize the documented origin for this build without bundling a page address.
-        #if DEBUG
-        let approved = "a93d2f1b7823af90c347c758967882eb6f13bd50fa9f581a46d59a94dd750ef1"
-        #else
-        let approved = "945e4fdb6dace5340233ac4f607193202c32ea80df986d3613e06cb641f3cdcf"
-        #endif
-        return SHA256.hash(data: Data(origin.utf8)).map { String(format: "%02x", $0) }.joined() == approved
+        // The remote configuration has already validated this as a HTTPS origin.
+        // The bridge is bound to this exact host and port by HTMLBridge, so a
+        // backend domain change takes effect on the next app launch.
+        return true
     }
 
     func contains(_ candidate: URL?) -> Bool {

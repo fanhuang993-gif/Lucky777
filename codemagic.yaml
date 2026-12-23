@@ -24,6 +24,16 @@ workflows:
     scripts:
       - name: Apply App Store signing profiles
         script: xcode-project use-profiles
+      - name: Normalize SDK privacy manifests
+        script: |
+          chmod +x Scripts/normalize_privacy_manifests.sh
+          xcodebuild -resolvePackageDependencies \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME"
+          while IFS= read -r -d '' manifest_root; do
+            Scripts/normalize_privacy_manifests.sh "$manifest_root"
+          done < <(find "$HOME/Library/Developer/Xcode/DerivedData" \
+            -path '*/SourcePackages/checkouts/ios_sdk' -type d -print0)
       - name: Archive and export the iOS app
         script: |
           #!/usr/bin/env bash

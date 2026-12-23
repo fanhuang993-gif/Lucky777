@@ -299,7 +299,12 @@
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Lucky777SpinMatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Lucky 777";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Use your location to suggest a shipping address when you tap Use My Location in Make It Real, or to check your region when you request a location check on the website.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save your bracelet previews and images you choose from the website to Photos.";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow Lucky 777 to measure which advertising campaigns led to your visit.";
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -353,7 +358,12 @@
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Lucky777SpinMatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Lucky 777";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Use your location to suggest a shipping address when you tap Use My Location in Make It Real, or to check your region when you request a location check on the website.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save your bracelet previews and images you choose from the website to Photos.";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow Lucky 777 to measure which advertising campaigns led to your visit.";
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
