@@ -2,6 +2,7 @@ import Contacts
 import CoreLocation
 import MapKit
 import SwiftUI
+import UIKit
 
 struct DesignsView: View {
     @EnvironmentObject private var store: GameStore
@@ -473,7 +474,7 @@ private struct DesignNameView: View {
 @MainActor
 private final class ShippingAddressLookup: NSObject, ObservableObject, CLLocationManagerDelegate {
     enum Status {
-        case idle, authorizing, locating, resolving, filled, denied, locationUnavailable, addressUnavailable
+        case idle, authorizing, locating, resolving, filled, denied, servicesDisabled, locationUnavailable, addressUnavailable
 
         var progressTitle: LocalizedStringKey? {
             switch self {
@@ -491,6 +492,7 @@ private final class ShippingAddressLookup: NSObject, ObservableObject, CLLocatio
     private var timeout: Task<Void, Never>?
     private var cancelGeocoding: (() -> Void)?
     private var fillAddress: ((String) -> Void)?
+    private var resumeAfterSettings = false
 
     var isPending: Bool {
         status.progressTitle != nil
@@ -504,7 +506,28 @@ private final class ShippingAddressLookup: NSObject, ObservableObject, CLLocatio
         self.fillAddress = fillAddress
         status = .authorizing
         manager.delegate = self
+        guard CLLocationManager.locationServicesEnabled() else {
+            finish(.servicesDisabled)
+            return
+        }
         checkAuthorization(manager)
+    }
+
+    func openSettingsAndResume(fillAddress: @escaping (String) -> Void) {
+        self.fillAddress = fillAddress
+        resumeAfterSettings = true
+        guard let settingsURL = URL(string: UIApplication.openSettingsURLString) else {
+            resumeAfterSettings = false
+            self.fillAddress = nil
+            return
+        }
+        UIApplication.shared.open(settingsURL) { opened in
+            guard !opened else { return }
+            Task { @MainActor in
+                self.resumeAfterSettings = false
+                self.fillAddress = nil
+            }
+        }
     }
 
     private func checkAuthorization(_ manager: CLLocationManager) {
@@ -537,6 +560,33 @@ private final class ShippingAddressLookup: NSObject, ObservableObject, CLLocatio
 
     func cancel() {
         if isPending { finish(.idle) }
+    }
+
+    func refreshAuthorization() {
+        guard resumeAfterSettings, !isPending else { return }
+        guard CLLocationManager.locationServicesEnabled() else {
+            status = .servicesDisabled
+            return
+        }
+        switch CLLocationManager().authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse:
+            let fillAddress = self.fillAddress
+            resumeAfterSettings = false
+            self.fillAddress = nil
+            guard let fillAddress else {
+                status = .idle
+                return
+            }
+            request(fillAddress: fillAddress)
+        case .denied, .restricted:
+            resumeAfterSettings = false
+            fillAddress = nil
+            status = .denied
+        default:
+            resumeAfterSettings = false
+            fillAddress = nil
+            status = .idle
+        }
     }
 
     private func finish(_ status: Status) {
@@ -672,6 +722,9 @@ private struct MakeItRealView: View {
         .presentationDetents([.height(665), .large])
         .presentationContentInteraction(.scrolls)
         .onDisappear { addressLookup.cancel() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            addressLookup.refreshAuthorization()
+        }
     }
 
     private var designCard: some View {
@@ -794,7 +847,11 @@ private struct MakeItRealView: View {
                       systemImage: "checkmark.circle")
                     .accessibilityIdentifier("customization-address-filled")
             case .denied:
-                Text("Location access is off. Enter your address manually or enable access in Settings.")
+                Text("Location access is off. Turn it on in Settings, then try again.")
+                    .accessibilityIdentifier("customization-location-denied")
+            case .servicesDisabled:
+                Text("Location Services is off. Turn it on in Settings, then try again.")
+                    .accessibilityIdentifier("customization-location-services-disabled")
             case .locationUnavailable:
                 Text("Couldn't get your location. Try again or enter your address manually.")
             case .addressUnavailable:
@@ -808,6 +865,7 @@ private struct MakeItRealView: View {
     }
 
     private var locationButton: some View {
+        let settingsNeeded = addressLookup.status == .denied || addressLookup.status == .servicesDisabled
         let retry: Bool = switch addressLookup.status {
         case .locationUnavailable, .addressUnavailable: true
         default: false
@@ -815,6 +873,15 @@ private struct MakeItRealView: View {
         return Button {
             focusedField = nil
             shippingAddressError = nil
+            if settingsNeeded {
+                let address = $shippingAddress
+                let error = $shippingAddressError
+                addressLookup.openSettingsAndResume { result in
+                    address.wrappedValue = result
+                    error.wrappedValue = nil
+                }
+                return
+            }
             let address = $shippingAddress
             let error = $shippingAddressError
             addressLookup.request { result in
@@ -822,10 +889,11 @@ private struct MakeItRealView: View {
                 error.wrappedValue = nil
             }
         } label: {
-            Label(retry ? "Try Again" : "Use My Location", systemImage: retry ? "arrow.clockwise" : "location")
+            Label(settingsNeeded ? "Open Settings" : (retry ? "Try Again" : "Use My Location"),
+                  systemImage: settingsNeeded ? "gear" : (retry ? "arrow.clockwise" : "location"))
         }
         .buttonStyle(PrimaryStyle(secondary: true))
-        .accessibilityIdentifier("customization-use-location")
+        .accessibilityIdentifier(settingsNeeded ? "customization-open-location-settings" : "customization-use-location")
     }
 
     private func locationProgress(_ title: LocalizedStringKey) -> some View {

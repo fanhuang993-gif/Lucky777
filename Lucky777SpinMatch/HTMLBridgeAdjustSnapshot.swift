@@ -41,7 +41,7 @@ final class HTMLBridgeAdjustSnapshot: NSObject, AdjustDelegate {
         return id
     }()
     private var started = false
-    private var enabled = false
+    private var trackingAuthorized = false
 
     private init?(appToken: String, environment: BuildEnvironment) {
         let token = appToken.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -58,29 +58,30 @@ final class HTMLBridgeAdjustSnapshot: NSObject, AdjustDelegate {
         }
     }
 
-    private func startSDK() {
+    private func startSDKIfNeeded() {
+        guard !started else { return }
         started = true
         config.delegate = self
         config.logLevel = .error
-        // Restore the enabled state of SDK installs that were previously disabled.
+        // Older builds disabled Adjust when ATT was denied. Adjust persists that
+        // state, so restore SDK tracking before initialization.
         Adjust.enable()
         Adjust.initSdk(config)
+        readSDKValues()
     }
 
     func updateAuthorization() {
+        // Adjust attribution and ADID do not depend on ATT permission. Start the SDK
+        // immediately so the H5 bridge can receive attribution data on first launch.
+        startSDKIfNeeded()
+
         let authorized = ATTrackingManager.trackingAuthorizationStatus == .authorized
-        guard authorized != enabled else { return }
-        enabled = authorized
-        if authorized {
-            if started {
-                Adjust.enable()
-            } else {
-                startSDK()
-            }
+        guard authorized != trackingAuthorized else {
             readSDKValues()
-        } else {
-            Adjust.disable()
+            return
         }
+        trackingAuthorized = authorized
+        readSDKValues()
         NotificationCenter.default.post(name: Self.didChange, object: self)
     }
 
@@ -93,8 +94,7 @@ final class HTMLBridgeAdjustSnapshot: NSObject, AdjustDelegate {
     }
 
     func fields() -> [String: Any] {
-        let authorized = ATTrackingManager.trackingAuthorizationStatus == .authorized
-        var fields = authorized ? cache : [:]
+        var fields = cache
         fields["ad_app_token"] = appToken
         fields["pkg_name"] = Bundle.main.bundleIdentifier
         fields["device_id"] = WebPortalConfiguration.deviceID
@@ -110,7 +110,11 @@ final class HTMLBridgeAdjustSnapshot: NSObject, AdjustDelegate {
         if var fields = attribution.dictionary() {
             fields["json_response"] = response
             if let encoded = try? JSONSerialization.data(withJSONObject: fields) {
-                values["ad_install_referer"] = String(decoding: encoded, as: UTF8.self)
+                let installReferer = String(decoding: encoded, as: UTF8.self)
+                // H5 currently expects the legacy `referer` spelling.
+                values["ad_install_referer"] = installReferer
+                // Keep the standard spelling for compatibility with newer pages.
+                values["ad_install_referrer"] = installReferer
             }
         }
         // Serialize on the SDK's callback thread before passing Foundation data to the main actor.
@@ -133,7 +137,6 @@ final class HTMLBridgeAdjustSnapshot: NSObject, AdjustDelegate {
     }
 
     private func update(_ values: [String: Any]) {
-        guard enabled, ATTrackingManager.trackingAuthorizationStatus == .authorized else { return }
         cache.merge(values) { _, latest in latest }
         if let data = try? JSONSerialization.data(withJSONObject: cache) {
             UserDefaults.standard.set(data, forKey: cacheKey)
