@@ -25,6 +25,7 @@ for candidate in manifests:
     ]
     if data.get("NSPrivacyTracking") is not True:
         raise SystemExit(f"Adjust privacy tracking domains require NSPrivacyTracking=true: {candidate}")
+    candidate.chmod(candidate.stat().st_mode | 0o200)
     with candidate.open("wb") as manifest_file:
         plistlib.dump(data, manifest_file, fmt=plistlib.FMT_XML, sort_keys=False)
     print(f"Normalized privacy manifest: {candidate}")
