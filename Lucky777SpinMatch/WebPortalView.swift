@@ -20,15 +20,19 @@ struct WebPortalView: View {
     @State private var attempt = 0
     @State private var phase = LoadPhase.loading
     @State private var didRetryAutomatically = false
+    @State private var usingFallback = false
+    @State private var loadingIndicatorHidden = false
     @State private var needsSettings = false
     @State private var notice: String?
     @Environment(\.openURL) private var openURL
 
     let entry: WebPortalEntry
+    var fallbackEntry: WebPortalEntry?
     var appleReturnURI: URL?
     var presentation = Presentation.settings
     var onClose: (() -> Void)?
     var onStartGame: (() -> Void)?
+    var onEntryLoaded: ((WebPortalEntry) -> Void)?
     var startupProgress: Binding<Double?>?
 
     static let initialStartupProgress = 0.18
@@ -84,6 +88,7 @@ struct WebPortalView: View {
             guard !Task.isCancelled, phase == .waitingToRetry else { return }
             // Move to a new WebView with the same URL after giving the server time to recover.
             attempt += 1
+            loadingIndicatorHidden = false
             phase = .loading
         }
         .onChange(of: scenePhase) { _, value in
@@ -102,8 +107,9 @@ struct WebPortalView: View {
 
     private var pageContent: some View {
         let currentAttempt = attempt
+        let currentEntry = usingFallback ? (fallbackEntry ?? entry) : entry
         return ZStack {
-            PortalWebPage(entry: entry, appleReturnURI: appleReturnURI, extendsToBottom: presentation.extendsToBottom,
+            PortalWebPage(entry: currentEntry, appleReturnURI: appleReturnURI, extendsToBottom: presentation.extendsToBottom,
                           waitsForStartupFrame: startupProgress != nil,
                           reloadsFromNetwork: currentAttempt > 0,
                           progressChanged: { progress in
@@ -111,10 +117,15 @@ struct WebPortalView: View {
                               let total = Self.initialStartupProgress + 0.78 * progress
                               startupProgress.wrappedValue = max(startupProgress.wrappedValue ?? 0, total)
                           },
-                          loaded: { if currentAttempt == attempt { showPage() } },
+                          loaded: {
+                              guard currentAttempt == attempt, phase == .loading else { return }
+                              showPage()
+                              onEntryLoaded?(currentEntry)
+                          },
                           failed: { failure in
                               if currentAttempt == attempt { loadingFailed(failure) }
                           },
+                          hideLoadingIndicator: { if currentAttempt == attempt { loadingIndicatorHidden = true } },
                           close: close, photoResult: showPhotoResult)
                 .id(currentAttempt)
                 .accessibilityHidden(phase != .ready)
@@ -123,7 +134,9 @@ struct WebPortalView: View {
             switch phase {
             case .loading, .waitingToRetry:
                 if presentation == .settings {
-                    Palette.panel.overlay { ProgressView("Loading page…").tint(Palette.rose) }
+                    Palette.panel.overlay {
+                        if !loadingIndicatorHidden { ProgressView("Loading page…").tint(Palette.rose) }
+                    }
                 }
             case .failed(let failure):
                 if presentation.extendsToBottom {
@@ -230,7 +243,10 @@ struct WebPortalView: View {
     }
 
     private func loadingFailed(_ failure: PortalLoadFailure) {
-        if phase == .loading && failure.canRetryAutomatically && !didRetryAutomatically {
+        if phase == .loading, !usingFallback, fallbackEntry != nil {
+            usingFallback = true
+            restartPage()
+        } else if phase == .loading && failure.canRetryAutomatically && !didRetryAutomatically {
             didRetryAutomatically = true
             phase = .waitingToRetry
         } else {
@@ -241,7 +257,13 @@ struct WebPortalView: View {
 
     private func retry() {
         guard phase.failure != nil else { return }
+        usingFallback = false
+        restartPage()
+    }
+
+    private func restartPage() {
         didRetryAutomatically = false
+        loadingIndicatorHidden = false
         startupProgress?.wrappedValue = Self.initialStartupProgress
         phase = .loading
         attempt += 1
@@ -316,7 +338,7 @@ private struct PortalSession {
         }
     }
 
-    func removeExpiredToken() {
+    var activeCredentials: (expiresAt: Date?, isActive: Bool) {
         let query = keychainQuery
         var lookup = query
         lookup[kSecReturnData as String] = true
@@ -325,8 +347,12 @@ private struct PortalSession {
         guard SecItemCopyMatching(lookup as CFDictionary, &result) == errSecSuccess,
               let data = result as? Data,
               let credentials = try? JSONDecoder().decode(Credentials.self, from: data),
-              let expiresAt = credentials.expiresAt, expiresAt <= Date() else { return }
-        SecItemDelete(query as CFDictionary)
+              !credentials.token.isEmpty else { return (nil, false) }
+        if let expiresAt = credentials.expiresAt, expiresAt <= Date() {
+            SecItemDelete(query as CFDictionary)
+            return (nil, false)
+        }
+        return (credentials.expiresAt, true)
     }
 }
 
@@ -339,6 +365,7 @@ private struct PortalWebPage: UIViewRepresentable {
     let progressChanged: (Double) -> Void
     let loaded: () -> Void
     let failed: (PortalLoadFailure) -> Void
+    let hideLoadingIndicator: () -> Void
     let close: () -> Void
     let photoResult: (HTMLBridge.PhotoSaveResult) -> Void
 
@@ -362,8 +389,10 @@ private struct PortalWebPage: UIViewRepresentable {
         var page: PortalWebPage
         private var bridge: HTMLBridge?
         private let appleWebAuth: HTMLBridgeAppleWebAuth?
+        private let session: PortalSession
         private weak var webView: WKWebView?
         private var timeout: Task<Void, Never>?
+        private var sessionExpiryRefresh: Task<Void, Never>?
         private var progressObservation: NSKeyValueObservation?
         private var initialNavigation: WKNavigation?
         private var waitingForInitialPage = true
@@ -371,6 +400,7 @@ private struct PortalWebPage: UIViewRepresentable {
 
         init(page: PortalWebPage) {
             self.page = page
+            session = PortalSession(origin: page.entry.url)
             appleWebAuth = page.appleReturnURI.flatMap { HTMLBridgeAppleWebAuth(returnURI: $0) }
         }
 
@@ -396,6 +426,7 @@ private struct PortalWebPage: UIViewRepresentable {
             webView.accessibilityIdentifier = "web-portal-page"
             self.webView = webView
             if bridge != nil {
+                scheduleSessionExpiryRefresh()
                 NotificationCenter.default.addObserver(self, selector: #selector(adjustChanged),
                                                        name: HTMLBridgeAdjustSnapshot.didChange, object: nil)
                 NotificationCenter.default.addObserver(self, selector: #selector(didBecomeActive),
@@ -412,7 +443,21 @@ private struct PortalWebPage: UIViewRepresentable {
             }
             let cachePolicy: URLRequest.CachePolicy = page.reloadsFromNetwork
                 ? .reloadIgnoringLocalCacheData : .useProtocolCachePolicy
-            webView.load(URLRequest(url: page.entry.url, cachePolicy: cachePolicy, timeoutInterval: 25))
+            #if DEBUG && targetEnvironment(simulator)
+            let initialURL: URL
+            if ProcessInfo.processInfo.arguments.contains("-verify-lucky777-bridge"),
+               var parts = URLComponents(url: page.entry.url, resolvingAgainstBaseURL: false) {
+                parts.path = "/check-native-interface"
+                parts.query = "locale=zh-CN&_s=60&_openCommand=true"
+                parts.fragment = nil
+                initialURL = parts.url ?? page.entry.url
+            } else {
+                initialURL = page.entry.url
+            }
+            #else
+            let initialURL = page.entry.url
+            #endif
+            webView.load(URLRequest(url: initialURL, cachePolicy: cachePolicy, timeoutInterval: 25))
             timeout = Task { [weak self, weak webView] in
                 try? await Task.sleep(for: .seconds(25))
                 guard !Task.isCancelled, let self, let webView, waitingForInitialPage else { return }
@@ -423,15 +468,10 @@ private struct PortalWebPage: UIViewRepresentable {
         }
 
         private func installBridge(in configuration: WKWebViewConfiguration) {
-            let session = PortalSession(origin: page.entry.url)
-            session.removeExpiredToken()
             let bridge = HTMLBridge(
                 trustedPageURL: page.entry.url,
-                sdkSnapshot: Self.reportSDKData,
-                hideSplashView: { [weak self] in
-                    guard let self, !page.waitsForStartupFrame else { return }
-                    finishInitialLoad()
-                },
+                sdkSnapshot: { [session] in Self.reportSDKData(session: session) },
+                hideSplashView: { [weak self] in self?.page.hideLoadingIndicator() },
                 exitApp: { [weak self] in self?.page.close() },
                 openAppBrowser: { HTMLBridge.openInSystemBrowser($0) },
                 saveImage: { [weak self] data, fileName in
@@ -445,8 +485,9 @@ private struct PortalWebPage: UIViewRepresentable {
                     guard !language.isEmpty else { return }
                     UserDefaults.standard.set(language, forKey: "webPortal.language")
                 },
-                updateToken: { token, expiresIn in
-                    session.updateToken(token, expiresIn: expiresIn)
+                updateToken: { [weak self] token, expiresIn in
+                    self?.session.updateToken(token, expiresIn: expiresIn)
+                    self?.scheduleSessionExpiryRefresh()
                 }
             )
             bridge?.enableGeolocation()
@@ -458,6 +499,7 @@ private struct PortalWebPage: UIViewRepresentable {
         func close(_ webView: WKWebView) {
             stopped = true
             timeout?.cancel()
+            sessionExpiryRefresh?.cancel()
             progressObservation = nil
             initialNavigation = nil
             NotificationCenter.default.removeObserver(self)
@@ -468,7 +510,7 @@ private struct PortalWebPage: UIViewRepresentable {
             bridge = nil
         }
 
-        private static func reportSDKData() -> [String: Any] {
+        private static func reportSDKData(session: PortalSession) -> [String: Any] {
             let bundle = Bundle.main
             let device = UIDevice.current
             var hardware = utsname()
@@ -487,7 +529,10 @@ private struct PortalWebPage: UIViewRepresentable {
                 "version": bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
                 "build_number": bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
             ]
-            var report: [String: Any] = ["app_first_open": WebPortalConfiguration.isFirstAppOpen ? 1 : 0]
+            var report: [String: Any] = [
+                "app_first_open": WebPortalConfiguration.isFirstAppOpen ? 1 : 0,
+                "sessionActive": session.activeCredentials.isActive
+            ]
             if let fields = HTMLBridgeAdjustSnapshot.current?.fields() {
                 report["adjust"] = fields
                 if let token = fields["ad_app_token"] as? String {
@@ -503,13 +548,26 @@ private struct PortalWebPage: UIViewRepresentable {
         }
 
         @objc private func didBecomeActive() {
-            PortalSession(origin: page.entry.url).removeExpiredToken()
+            scheduleSessionExpiryRefresh()
             let adjust = HTMLBridgeAdjustSnapshot.current
             adjust?.updateAuthorization()
             guard !waitingForInitialPage, let webView, let bridge else { return }
             bridge.refreshSDKData(in: webView)
             bridge.requestTrackingAuthorizationIfNeeded(in: webView) { [weak adjust] in
                 adjust?.updateAuthorization()
+            }
+        }
+
+        private func scheduleSessionExpiryRefresh() {
+            sessionExpiryRefresh?.cancel()
+            sessionExpiryRefresh = nil
+            guard let expiry = session.activeCredentials.expiresAt else { return }
+            let delay = min(max(0, expiry.timeIntervalSinceNow), 86_400)
+            sessionExpiryRefresh = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                guard let self, !Task.isCancelled, let webView else { return }
+                bridge?.refreshSDKData(in: webView)
+                scheduleSessionExpiryRefresh()
             }
         }
 
@@ -566,7 +624,7 @@ private struct PortalWebPage: UIViewRepresentable {
             }
             let status = (response.response as? HTTPURLResponse)?.statusCode
             if page.entry.contains(response.response.url), response.canShowMIMEType,
-               status.map({ (200..<400).contains($0) }) == true {
+               status.map({ (200..<300).contains($0) && $0 != 204 && $0 != 205 }) == true {
                 decisionHandler(.allow)
             } else {
                 Self.logger.error("Main document rejected: host=\(response.response.url?.host ?? "none", privacy: .public), status=\(status ?? 0, privacy: .public), mime=\(response.response.mimeType ?? "none", privacy: .public), canShow=\(response.canShowMIMEType, privacy: .public)")
@@ -591,9 +649,26 @@ private struct PortalWebPage: UIViewRepresentable {
             if waitingForInitialPage && page.waitsForStartupFrame {
                 guard let navigation, navigation === initialNavigation,
                       page.entry.contains(webView.url) else { return }
-                // Give the finished document a rendering opportunity while the startup artwork still covers it.
                 webView.callAsyncJavaScript(
-                    "return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))));",
+                    """
+                    const hasVisibleContent = () => {
+                        const body = document.body;
+                        if (!body || getComputedStyle(body).visibility !== 'visible') return false;
+                        if (body.innerText.trim().length > 0) return true;
+                        return Array.from(body.querySelectorAll('img, svg, canvas, video, iframe')).some(element => {
+                            const bounds = element.getBoundingClientRect();
+                            const style = getComputedStyle(element);
+                            return bounds.width > 0 && bounds.height > 0
+                                && style.visibility === 'visible' && style.opacity !== '0';
+                        });
+                    };
+                    const deadline = performance.now() + 25_000;
+                    while (!hasVisibleContent()) {
+                        if (performance.now() >= deadline) return false;
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                    }
+                    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))));
+                    """,
                     arguments: [:], in: nil, in: .defaultClient
                 ) { [weak self, weak webView] result in
                     guard let self, let webView, !stopped, navigation === initialNavigation else { return }

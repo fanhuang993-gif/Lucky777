@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import SwiftUI
 
 private struct StartupConfiguration: Decodable {
@@ -6,10 +7,12 @@ private struct StartupConfiguration: Decodable {
     let administrator: Administrator
     let links: Links
     let adjust: Adjust?
+    let version: String?
+    let schemaVersion: Int?
     let appleReturnURI: String?
 
     private enum CodingKeys: String, CodingKey {
-        case administrator, links, adjust
+        case administrator, links, adjust, version, schemaVersion
         case appID = "appId"
         case appleReturnURI = "ios_return_uri"
     }
@@ -19,11 +22,13 @@ private struct StartupConfiguration: Decodable {
     }
 
     struct Administrator: Decodable {
+        let name: String?
         let manager: String
         let email: String?
 
         init(from decoder: Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
+            name = try values.decodeIfPresent(String.self, forKey: .name)
             email = try? values.decode(String.self, forKey: .email)
             if let value = try? values.decode(String.self, forKey: .manager) {
                 manager = value
@@ -35,97 +40,167 @@ private struct StartupConfiguration: Decodable {
             }
         }
 
-        private enum CodingKeys: String, CodingKey { case manager, email }
+        private enum CodingKeys: String, CodingKey { case name, manager, email }
     }
 
     struct Links: Decodable {
-        let content: [String: Page]
+        let content: Content
+        let gallery: String?
+        let networkCheck: String?
         let privacyPolicy: String?
         let termsOfUse: String?
 
+        struct Content: Decodable {
+            let debug: Page?
+            let release: Page?
+
+            init(from decoder: Decoder) throws {
+                let values = try decoder.container(keyedBy: CodingKeys.self)
+                debug = try? values.decode(Page.self, forKey: .debug)
+                release = try? values.decode(Page.self, forKey: .release)
+            }
+
+            private enum CodingKeys: String, CodingKey { case debug, release }
+        }
+
         struct Page: Decodable {
+            let destination: Destination?
             let entryURL: String?
+
+            enum Destination: String, Decodable {
+                case native, web
+            }
         }
     }
 
     struct Response: Decodable {
-        let code: Int?
+        let message: String?
         let configuration: StartupConfiguration
 
-        private enum CodingKeys: String, CodingKey { case code, data }
+        private enum CodingKeys: String, CodingKey { case code, msg, data }
 
         init(from decoder: Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
-            code = values.contains(.code) ? try values.decode(Int.self, forKey: .code) : nil
+            if values.contains(.code), try values.decode(Int.self, forKey: .code) != 1 {
+                throw StartupFailure.configuration
+            }
+            message = try values.decodeIfPresent(String.self, forKey: .msg)
             guard values.contains(.data) else {
                 configuration = try StartupConfiguration(from: decoder)
                 return
             }
-            if let wrapped = try? values.decode(Payload.self, forKey: .data) {
-                configuration = wrapped.data
+
+            let payload = try values.superDecoder(forKey: .data)
+            let payloadKeys = try payload.container(keyedBy: CodingKeys.self)
+            if payloadKeys.contains(.data) {
+                // Older responses placed the configuration under data.data.
+                configuration = try payloadKeys.decode(StartupConfiguration.self, forKey: .data)
             } else {
-                configuration = try values.decode(StartupConfiguration.self, forKey: .data)
+                configuration = try StartupConfiguration(from: payload)
             }
         }
-
-        private struct Payload: Decodable { let data: StartupConfiguration }
-
-        var isSuccessful: Bool { code == nil || code == 1 }
     }
 }
 
 private enum StartupFailure: Error {
-    case network
     case configuration
 }
 
 private struct StartupPage {
+    private static let maxConfigurationBytes = 65_536
+
     let portal: WebPortalConfiguration
+    let startsInNativeGame: Bool
     let opensFullScreen: Bool
     let adjustAppToken: String?
 
-    static func load() async throws -> Self {
+    static func load() async throws -> (page: Self, data: Data) {
         let endpoint = URL(string: "https://api.hdvideoplay.top/api/vest/config/?key=lucky777")!
         let sessionConfiguration = URLSessionConfiguration.ephemeral
         sessionConfiguration.timeoutIntervalForRequest = 18
         sessionConfiguration.timeoutIntervalForResource = 18
+        sessionConfiguration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        sessionConfiguration.urlCache = nil
         let session = URLSession(configuration: sessionConfiguration)
         defer { session.finishTasksAndInvalidate() }
 
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(from: endpoint)
-        } catch {
-            throw StartupFailure.network
+        for attempt in 0...2 {
+            do {
+                let (data, response) = try await session.data(from: endpoint)
+                guard let response = response as? HTTPURLResponse, response.url == endpoint else {
+                    throw StartupFailure.configuration
+                }
+                if [502, 503, 504].contains(response.statusCode) { throw URLError(.badServerResponse) }
+                guard (200..<300).contains(response.statusCode) else { throw StartupFailure.configuration }
+                return (try decode(data, appID: Bundle.main.bundleIdentifier), data)
+            } catch let error as URLError where attempt < 2 && retryable(error.code) {
+                try await Task.sleep(for: .seconds(2))
+            }
         }
+        throw StartupFailure.configuration
+    }
 
+    private static func retryable(_ code: URLError.Code) -> Bool {
+        switch code {
+        case .timedOut, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed,
+             .badServerResponse: true
+        default: false
+        }
+    }
+
+    static func cached(at url: URL) -> Self? {
+        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= maxConfigurationBytes,
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? decode(data, appID: Bundle.main.bundleIdentifier)
+    }
+
+    static func cache(_ data: Data, at url: URL) {
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            // The live response remains usable if saving the offline copy fails.
+        }
+    }
+
+    static func decode(_ data: Data, appID: String?) throws -> Self {
+        guard data.count <= maxConfigurationBytes,
+              let result = try? JSONDecoder().decode(StartupConfiguration.Response.self, from: data),
+              let appID, result.configuration.appID == appID else {
+            throw StartupFailure.configuration
+        }
+        let settings = result.configuration
+        let release = settings.links.content.release
+        let releaseEntry = WebPortalEntry(remoteURL: release?.entryURL)
+        let page: StartupConfiguration.Links.Page?
+        let fallbackEntry: WebPortalEntry?
         #if DEBUG
-        let environment = "debug"
+        let debug = settings.links.content.debug
+        if debug?.destination == .native || WebPortalEntry(remoteURL: debug?.entryURL) != nil {
+            page = debug
+            fallbackEntry = release?.destination == .native ? nil : releaseEntry
+        } else {
+            page = release
+            fallbackEntry = nil
+        }
         #else
-        let environment = "release"
+        page = release
+        fallbackEntry = nil
         #endif
 
-        guard let response = response as? HTTPURLResponse, response.url == endpoint,
-              (200..<300).contains(response.statusCode),
-              let result = try? JSONDecoder().decode(StartupConfiguration.Response.self, from: data),
-              result.isSuccessful else {
-            throw StartupFailure.configuration
-        }
-
-        let settings = result.configuration
-        guard settings.appID == Bundle.main.bundleIdentifier,
-              let entry = WebPortalEntry(remoteURL: settings.links.content[environment]?.entryURL) else {
-            throw StartupFailure.configuration
-        }
+        let entry = WebPortalEntry(remoteURL: page?.entryURL)
+        let startsInNativeGame = page?.destination == .native
+        guard startsInNativeGame || entry != nil else { throw StartupFailure.configuration }
         let portal = WebPortalConfiguration(
             entry: entry,
+            fallbackEntry: !startsInNativeGame && fallbackEntry?.url != entry?.url ? fallbackEntry : nil,
             privacyPolicy: WebPortalEntry(remoteURL: settings.links.privacyPolicy),
             termsOfUse: WebPortalEntry(remoteURL: settings.links.termsOfUse),
             contact: contactURL(settings.administrator.email),
             appleReturnURI: settings.appleReturnURI.flatMap { URL(string: $0) }
         )
-        return Self(portal: portal, opensFullScreen: settings.administrator.manager.first == "6",
+        return Self(portal: portal, startsInNativeGame: startsInNativeGame,
+                    opensFullScreen: settings.administrator.manager.first == "6",
                     adjustAppToken: settings.adjust?.appToken)
     }
 
@@ -143,28 +218,36 @@ struct StartupFlowView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @AppStorage("spinshine.hasCompletedWelcome") private var hasCompletedWelcome = false
-    @State private var phase = Phase.waiting
+    @State private var phase = Phase.searching
     @State private var pageLoadingProgress: Double?
-    @State private var waitingForSettings = false
-    @State private var hasBeenActive = false
-    @State private var returnedDuringRequest = false
-    @State private var retriedOnActivation = false
     @State private var portalConfiguration: WebPortalConfiguration?
+    @State private var networkMonitor: NWPathMonitor?
+    @State private var networkAvailable: Bool?
+    @State private var connectionDeadline: ContinuousClock.Instant?
+    @State private var configurationAttempt: UUID?
 
     let skipStartup: Bool
 
     private var startupProgress: Double? {
         guard !skipStartup else { return nil }
         switch phase {
-        case .waiting, .loading: return 0.08
+        case .searching, .loadingConfiguration: return 0.08
         case .page: return pageLoadingProgress
-        case .reconnecting, .failed, .home: return nil
+        case .connectionFailed, .configurationFailed, .home: return nil
         }
     }
 
     private var usesDarkWindow: Bool {
-        guard startupProgress == nil, case .page(let page) = phase else { return false }
-        return page.opensFullScreen
+        guard startupProgress == nil, case .page(_, _, let fullScreen) = phase else { return false }
+        return fullScreen
+    }
+
+    private var needsStartupNetwork: Bool {
+        guard !skipStartup else { return false }
+        switch phase {
+        case .searching, .loadingConfiguration, .connectionFailed, .configurationFailed: return true
+        case .page, .home: return false
+        }
     }
 
     var body: some View {
@@ -176,25 +259,28 @@ struct StartupFlowView: View {
 
                 Group {
                     switch phase {
-                    case .page(let page):
-                        if page.opensFullScreen {
-                            WebPortalView(entry: page.portal.entry,
-                                          appleReturnURI: page.portal.appleReturnURI,
+                    case .page(let entry, let fallbackEntry, let fullScreen):
+                        if fullScreen {
+                            WebPortalView(entry: entry, fallbackEntry: fallbackEntry,
+                                          appleReturnURI: portalConfiguration?.appleReturnURI,
                                           presentation: .fullScreen(topInset: geometry.safeAreaInsets.top),
-                                          onClose: enterApp, startupProgress: $pageLoadingProgress)
+                                          onClose: enterApp, onEntryLoaded: rememberEntry,
+                                          startupProgress: $pageLoadingProgress)
                                 .ignoresSafeArea(.container, edges: [.top, .bottom])
                         } else {
-                            WebPortalView(entry: page.portal.entry, appleReturnURI: page.portal.appleReturnURI,
+                            WebPortalView(entry: entry, fallbackEntry: fallbackEntry,
+                                          appleReturnURI: portalConfiguration?.appleReturnURI,
                                           presentation: .welcome,
                                           onClose: enterApp, onStartGame: completeWelcome,
+                                          onEntryLoaded: rememberEntry,
                                           startupProgress: $pageLoadingProgress)
                             .transition(.identity)
                         }
-                    case .reconnecting, .failed:
-                        StartupConnectionView(failure: phase.failure,
-                                              retry: { retry(showConnectionProgress: true) },
-                                              openSettings: openSettings)
-                    case .waiting, .loading, .home:
+                    case .connectionFailed:
+                        StartupFailureView(isNetworkFailure: true, retry: retry, openSettings: openSettings)
+                    case .configurationFailed:
+                        StartupFailureView(isNetworkFailure: false, retry: retry, openSettings: openSettings)
+                    case .searching, .loadingConfiguration, .home:
                         EmptyView()
                     }
                 }
@@ -208,28 +294,31 @@ struct StartupFlowView: View {
             }
         }
         .preferredColorScheme(usesDarkWindow ? .dark : .light)
-        .task {
-            guard case .waiting = phase else { return }
-            if skipStartup { enterApp() } else { await loadConfiguration() }
-        }
-        .onChange(of: scenePhase, initial: true) { _, value in
-            guard value == .active else { return }
-            let isReturning = hasBeenActive
-            hasBeenActive = true
-            if waitingForSettings {
-                waitingForSettings = false
-                retry()
-            } else if isReturning && !retriedOnActivation {
-                switch phase {
-                case .loading, .reconnecting:
-                    returnedDuringRequest = true
-                case .failed(.network):
-                    retriedOnActivation = true
-                    retry()
-                default:
-                    break
-                }
+        .task(id: needsStartupNetwork) {
+            if skipStartup {
+                enterApp()
+                return
             }
+            guard needsStartupNetwork else { return }
+            beginConnectionSearch()
+            await monitorNetwork()
+        }
+        .task(id: connectionDeadline) { [connectionDeadline] in
+            guard let connectionDeadline else { return }
+            try? await Task.sleep(until: connectionDeadline, clock: .continuous)
+            guard !Task.isCancelled, self.connectionDeadline == connectionDeadline,
+                  case .searching = phase else { return }
+            self.connectionDeadline = nil
+            configurationAttempt = nil
+            if !useCachedConfiguration() { phase = .connectionFailed }
+        }
+        .task(id: configurationAttempt) { [configurationAttempt] in
+            guard let configurationAttempt else { return }
+            await loadConfiguration(attempt: configurationAttempt)
+        }
+        .onChange(of: scenePhase) { _, value in
+            guard value == .active, networkAvailable != nil, let networkMonitor else { return }
+            updateNetworkAvailability(networkMonitor.currentPath.status == .satisfied)
         }
     }
 
@@ -240,62 +329,146 @@ struct StartupFlowView: View {
         return false
     }
 
-    private func loadConfiguration(showConnectionProgress: Bool = false) async {
-        switch phase {
-        case .waiting, .failed: break
-        default: return
-        }
-
-        phase = showConnectionProgress ? .reconnecting : .loading
-        returnedDuringRequest = false
-        let clock = ContinuousClock()
-        let earliestResult = clock.now + .seconds(2)
-        let result: Result<StartupPage, Error>
-        do {
-            result = .success(try await StartupPage.load())
-        } catch {
-            result = .failure(error)
-        }
-        if showConnectionProgress {
-            try? await clock.sleep(until: earliestResult)
-        }
-        guard !Task.isCancelled else {
-            phase = .waiting
+    private func monitorNetwork() async {
+        #if DEBUG && targetEnvironment(simulator)
+        if let scenario = StartupUITestScenario.current {
+            if scenario == .offline {
+                updateNetworkAvailability(false)
+                return
+            }
+            if scenario == .recovery {
+                updateNetworkAvailability(false)
+                try? await Task.sleep(for: .seconds(66))
+                guard !Task.isCancelled else { return }
+            }
+            updateNetworkAvailability(true)
             return
         }
-
-        switch result {
-        case .success(let page):
-            if page.portal.entry.permitsNativeBridge {
-                HTMLBridgeAdjustSnapshot.configure(remoteAppToken: page.adjustAppToken)
-            }
-            portalConfiguration = page.portal
-            if hasCompletedWelcome && !page.opensFullScreen {
-                enterApp()
-            } else {
-                pageLoadingProgress = WebPortalView.initialStartupProgress
-                phase = .page(page)
-            }
-        case .failure(let error):
-            let failure = error as? StartupFailure ?? .configuration
-            phase = .failed(failure)
-            if case .network = failure, returnedDuringRequest, !retriedOnActivation {
-                retriedOnActivation = true
-                retry()
-            }
+        #endif
+        let monitor = NWPathMonitor()
+        let updates = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        networkMonitor = monitor
+        monitor.pathUpdateHandler = { _ in updates.continuation.yield(()) }
+        monitor.start(queue: DispatchQueue(label: "Lucky777.StartupNetwork"))
+        defer {
+            monitor.cancel()
+            updates.continuation.finish()
+            networkMonitor = nil
+        }
+        for await _ in updates.stream {
+            guard !Task.isCancelled else { return }
+            updateNetworkAvailability(monitor.currentPath.status == .satisfied)
         }
     }
 
-    private func retry(showConnectionProgress: Bool = false) {
-        Task { await loadConfiguration(showConnectionProgress: showConnectionProgress) }
+    private func updateNetworkAvailability(_ available: Bool) {
+        let firstUpdate = networkAvailable == nil
+        networkAvailable = available
+        switch phase {
+        case .searching, .connectionFailed:
+            if available {
+                startConfigurationRequest()
+            } else if firstUpdate {
+                configurationAttempt = UUID()
+            }
+        case .loadingConfiguration where !available:
+            if !useCachedConfiguration() { beginConnectionSearch() }
+        default:
+            break
+        }
+    }
+
+    private func beginConnectionSearch() {
+        configurationAttempt = nil
+        phase = .searching
+        connectionDeadline = ContinuousClock.now + .seconds(60)
+    }
+
+    private func startConfigurationRequest() {
+        connectionDeadline = nil
+        phase = .loadingConfiguration
+        configurationAttempt = UUID()
+    }
+
+    private func loadConfiguration(attempt: UUID) async {
+        do {
+            let (page, data) = try await fetchConfiguration()
+            guard !Task.isCancelled, configurationAttempt == attempt else { return }
+            if let url = configurationCacheURL { StartupPage.cache(data, at: url) }
+            show(page)
+        } catch {
+            guard !Task.isCancelled, configurationAttempt == attempt else { return }
+            configurationAttempt = nil
+            if useCachedConfiguration() { return }
+            let code = (error as? URLError)?.code
+            if code == .notConnectedToInternet || code == .dataNotAllowed
+                || networkMonitor?.currentPath.status == .unsatisfied || networkAvailable == false {
+                if case .loadingConfiguration = phase { beginConnectionSearch() }
+                return
+            }
+            connectionDeadline = nil
+            phase = .configurationFailed
+        }
+    }
+
+    private var configurationCacheURL: URL? {
+        #if DEBUG && targetEnvironment(simulator)
+        if let scenario = StartupUITestScenario.current { return scenario.cacheURL }
+        #endif
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("startup-configuration.json")
+    }
+
+    private func useCachedConfiguration() -> Bool {
+        guard let url = configurationCacheURL, let page = StartupPage.cached(at: url) else { return false }
+        show(page)
+        return true
+    }
+
+    private func fetchConfiguration() async throws -> (StartupPage, Data) {
+        #if DEBUG && targetEnvironment(simulator)
+        if let scenario = StartupUITestScenario.current {
+            return try await scenario.loadConfiguration(networkAvailable: networkAvailable == true)
+        }
+        #endif
+        return try await StartupPage.load()
+    }
+
+    private func show(_ page: StartupPage) {
+        connectionDeadline = nil
+        configurationAttempt = nil
+        if page.portal.entry?.permitsNativeBridge == true {
+            HTMLBridgeAdjustSnapshot.configure(remoteAppToken: page.adjustAppToken)
+        }
+        portalConfiguration = page.portal
+        if let entry = page.portal.entry, !page.startsInNativeGame,
+           page.opensFullScreen || !hasCompletedWelcome {
+            pageLoadingProgress = WebPortalView.initialStartupProgress
+            phase = .page(entry, fallback: page.portal.fallbackEntry, fullScreen: page.opensFullScreen)
+        } else {
+            enterApp()
+        }
+    }
+
+    private func rememberEntry(_ entry: WebPortalEntry) {
+        if portalConfiguration?.fallbackEntry?.url == entry.url {
+            portalConfiguration?.entry = entry
+            portalConfiguration?.fallbackEntry = nil
+        }
+    }
+
+    private func retry() {
+        beginConnectionSearch()
+        if let networkMonitor {
+            updateNetworkAvailability(networkMonitor.currentPath.status == .satisfied)
+        } else if let networkAvailable {
+            updateNetworkAvailability(networkAvailable)
+        }
     }
 
     private func openSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-        waitingForSettings = true
-        openURL(url) { accepted in
-            if !accepted { waitingForSettings = false }
-        }
+        openURL(url)
     }
 
     private func enterApp() {
@@ -308,14 +481,56 @@ struct StartupFlowView: View {
     }
 
     private enum Phase {
-        case waiting, loading, reconnecting, page(StartupPage), failed(StartupFailure), home
-
-        var failure: StartupFailure? {
-            if case .failed(let failure) = self { return failure }
-            return nil
-        }
+        case searching, loadingConfiguration, connectionFailed, configurationFailed
+        case page(WebPortalEntry, fallback: WebPortalEntry?, fullScreen: Bool)
+        case home
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+private enum StartupUITestScenario: String {
+    case recovery, configurationFailure, offline, native, releaseFallback
+
+    static var current: Self? {
+        ProcessInfo.processInfo.environment["LUCKY777_UI_TEST_STARTUP"].flatMap(Self.init(rawValue:))
+    }
+
+    var cacheURL: URL? {
+        guard let value = ProcessInfo.processInfo.environment["LUCKY777_UI_TEST_CACHE"],
+              let id = UUID(uuidString: value) else { return nil }
+        return FileManager.default.temporaryDirectory.appendingPathComponent("startup-\(id.uuidString).json")
+    }
+
+    func loadConfiguration(networkAvailable: Bool) async throws -> (StartupPage, Data) {
+        guard networkAvailable else { throw URLError(.notConnectedToInternet) }
+        if self == .recovery { try await Task.sleep(for: .seconds(8)) }
+        let bundleID = Bundle.main.bundleIdentifier
+        let response = switch self {
+        case .configurationFailure, .offline:
+            """
+            {"code": 0}
+            """
+        case .native:
+            """
+            {"data":{"appId":"\(bundleID ?? "")","administrator":{"manager":"6"},
+            "links":{"content":{"debug":{"destination":"native"}}}}}
+            """
+        case .releaseFallback:
+            """
+            {"code":1,"data":{"appId":"\(bundleID ?? "")","administrator":{"manager":"6"},
+            "links":{"content":{"debug":{"entryURL":"http://invalid.example"},"release":{"destination":"native"}}}}}
+            """
+        case .recovery:
+            """
+            {"data":{"appId":"\(bundleID ?? "")","administrator":{"manager":"6"},
+            "links":{"content":{"debug":{"entryURL":"https://api.pplayer.cc/Lucky777web/bracelet-gallery.html"}}}}}
+            """
+        }
+        let data = Data(response.utf8)
+        return (try StartupPage.decode(data, appID: bundleID), data)
+    }
+}
+#endif
 
 private struct StartupLoadingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -371,28 +586,19 @@ private struct StartupArtworkView: View {
     }
 }
 
-private struct StartupConnectionView: View {
-    let failure: StartupFailure?
+private struct StartupFailureView: View {
+    let isNetworkFailure: Bool
     let retry: () -> Void
     let openSettings: () -> Void
 
-    private var isNetworkFailure: Bool {
-        if case .network = failure { return true }
-        return false
-    }
-
     var body: some View {
         ZStack {
-            ArcadeBackground()
+            StartupArtworkView()
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+            Color.black.opacity(0.4).ignoresSafeArea()
             VStack(spacing: 16) {
-                if failure == nil {
-                    ProgressView("Connecting to the network…")
-                        .tint(Palette.rose)
-                        .foregroundStyle(Palette.ink)
-                        .accessibilityIdentifier("startup-connecting")
-                } else {
-                    failureContent
-                }
+                failureContent
             }
             .padding(22)
             .frame(maxWidth: 340)
@@ -407,7 +613,7 @@ private struct StartupConnectionView: View {
             .font(.system(size: 32, weight: .semibold))
             .foregroundStyle(Palette.rose)
             .accessibilityHidden(true)
-        Text(isNetworkFailure ? "Can't connect" : "Configuration load failed")
+        Text(isNetworkFailure ? "Connection Failed" : "Configuration Load Failed")
             .font(.system(.title2, design: .rounded, weight: .heavy))
             .foregroundStyle(Palette.ink)
         if isNetworkFailure {
@@ -416,7 +622,7 @@ private struct StartupConnectionView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Palette.muted)
         }
-        Button("Try Again", action: retry)
+        Button("Retry", action: retry)
             .buttonStyle(PrimaryStyle())
             .accessibilityIdentifier("startup-retry")
         if isNetworkFailure {

@@ -14,17 +14,11 @@ workflows:
         APP_STORE_APPLE_ID: "6849769772"
         XCODE_PROJECT: Lucky777SpinMatch.xcodeproj
         XCODE_SCHEME: Lucky777SpinMatch
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: main
-          include: true
-          source: true
     scripts:
       - name: Apply App Store signing profiles
         script: xcode-project use-profiles
-      - name: Normalize SDK privacy manifests
+      - &normalize_sdk_privacy_manifests
+        name: Normalize SDK privacy manifests
         script: |
           chmod +x Scripts/normalize_privacy_manifests.sh
           xcodebuild -resolvePackageDependencies \
@@ -61,3 +55,41 @@ workflows:
         auth: integration
         submit_to_app_store: true
         release_type: MANUAL
+
+  lucky777-ios-ad-hoc:
+    name: Lucky777 iOS - Ad Hoc IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: "27.1"
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: com.lucky777.shine
+      vars:
+        XCODE_PROJECT: Lucky777SpinMatch.xcodeproj
+        XCODE_SCHEME: Lucky777SpinMatch
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    scripts:
+      - name: Apply Ad Hoc signing profiles
+        script: xcode-project use-profiles
+      - *normalize_sdk_privacy_manifests
+      - name: Archive and export the Ad Hoc IPA
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          echo "Building commit $(git rev-parse HEAD)"
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME" \
+            --config Release \
+            --archive-xcargs "COMPILER_INDEX_STORE_ENABLE=NO CURRENT_PROJECT_VERSION=${BUILD_NUMBER}"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log

@@ -1,7 +1,10 @@
+import OSLog
 import SwiftUI
+import UserNotifications
 
 @main
 struct Lucky777SpinMatchApp: App {
+    @UIApplicationDelegateAdaptor(PushNotificationDelegate.self) private var pushDelegate
     @AppStorage("webPortal.language", store: .standard) private var portalLanguage = ""
     @StateObject private var store = GameStore(
         defaults: Self.defaults,
@@ -33,7 +36,42 @@ struct Lucky777SpinMatchApp: App {
                 .defaultAppStorage(store.defaults)
                 .environment(\.locale, portalLanguage.isEmpty ? .autoupdatingCurrent : Locale(identifier: portalLanguage))
                 .tint(Palette.rose)
+                .task {
+                    guard Self.testSuite == nil else { return }
+                    let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+                    PushNotificationDelegate.registerIfAllowed(status)
+                }
         }
+    }
+}
+
+@MainActor
+final class PushNotificationDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    private let logger = Logger(subsystem: "com.lucky777.shine", category: "Push")
+
+    static func registerIfAllowed(_ status: UNAuthorizationStatus) {
+        if [.authorized, .provisional, .ephemeral].contains(status) {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+    }
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        logger.info("Registered for remote notifications")
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        logger.error("Remote notification registration failed: \(error.localizedDescription, privacy: .public)")
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification)
+        async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
     }
 }
 
@@ -291,7 +329,7 @@ struct ArcadeView: View {
                     }
                 }
 
-                if portalConfiguration != nil {
+                if portalConfiguration?.entry != nil {
                     settingsGroup("Online") {
                         settingsRow("Website", icon: "globe") { webPortalVisible = true }
                             .accessibilityIdentifier("settings-web-portal")
@@ -325,8 +363,9 @@ struct ArcadeView: View {
             LegalDocumentView(document: document, entry: portalConfiguration?.entry(for: document))
         }
         .sheet(isPresented: $webPortalVisible) {
-            if let portalConfiguration {
-                WebPortalView(entry: portalConfiguration.entry, appleReturnURI: portalConfiguration.appleReturnURI)
+            if let entry = portalConfiguration?.entry {
+                WebPortalView(entry: entry, fallbackEntry: portalConfiguration?.fallbackEntry,
+                              appleReturnURI: portalConfiguration?.appleReturnURI)
             }
         }
     }

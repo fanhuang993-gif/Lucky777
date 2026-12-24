@@ -179,7 +179,10 @@ final class HTMLBridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandler
             return
         }
 
-        guard let action = action(name, params, pageURL: pageURL) else { return }
+        guard let action = action(name, params, pageURL: pageURL) else {
+            if name == "saveImageBase64" { saveImageFailed() }
+            return
+        }
         switch action {
         case let .requestNotification(id):
             // The legacy WebKit entry uses the same document-owned reply as the public H5 entry.
@@ -205,6 +208,7 @@ final class HTMLBridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandler
             updateLanguage?(language)
         case let .updateToken(token, expiresIn):
             updateToken?(token, expiresIn)
+            refreshSDKData(in: webView)
         }
     }
 
@@ -256,6 +260,8 @@ final class HTMLBridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandler
                     status = await readNotificationStatus()
                 } catch { return "error" }
             }
+            guard !Task.isCancelled else { return "error" }
+            PushNotificationDelegate.registerIfAllowed(status)
             switch status {
             case .authorized: return "granted"
             case .denied: return "denied"
@@ -435,6 +441,11 @@ final class HTMLBridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandler
             });
             window[capabilityKey] = capabilities;
             window.Lucky777Capabilities = capabilities;
+            window.RegionCapabilities = Object.assign(window.RegionCapabilities || {}, capabilities);
+            window.WordParlourCapabilities = Object.assign(window.WordParlourCapabilities || {}, {
+                ...capabilities,
+                platform: 'ios'
+            });
         })();
         """
         guard documentScript?.source != script else { return }
@@ -575,8 +586,12 @@ final class HTMLBridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandler
         }
         guard let parse = actionParser(command, pageURL: pageURL) else { return nil }
         return {
-            guard let params = ($0 ?? [:]) as? [String: Any] else { return false }
-            return parse(params) != nil
+            guard let params = ($0 ?? [:]) as? [String: Any], let action = parse(params) else { return false }
+            if case let .saveImageCandidates(data, nil, fileName) = action {
+                guard let data, let decoded = Self.imageData(from: data) else { return false }
+                return Self.image(from: decoded, fileName: fileName ?? "image") != nil
+            }
+            return true
         }
     }
 
@@ -613,7 +628,7 @@ final class HTMLBridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandler
     }
 
     private static func imageAction(_ params: [String: Any], pageURL: URL) -> Action? {
-        let dataKeys = ["data", "base64", "image", "imageData", "image_data"]
+        let dataKeys = ["data", "dataUrl", "base64", "image", "imageData", "image_data"]
         let urlKeys = ["url", "src", "imageUrl", "image_url"]
         let fileKeys = ["filename", "fileName", "name"]
         guard (dataKeys + urlKeys + fileKeys + ["mimeType"]).allSatisfy({

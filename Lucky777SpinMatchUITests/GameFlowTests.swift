@@ -2,14 +2,87 @@ import XCTest
 
 final class GameFlowTests: XCTestCase {
     @MainActor
+    func testStartupRecoversBeforeDelayedConfiguration() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["LUCKY777_UI_TEST_STARTUP"] = "recovery"
+        let startedAt = Date()
+        app.launch()
+
+        let loading = app.staticTexts["Loading game resources…"]
+        let failed = app.staticTexts["Connection Failed"]
+        let website = app.webViews["web-portal-page"]
+        XCTAssertTrue(loading.waitForExistence(timeout: 5))
+        XCTAssertTrue(failed.waitForExistence(timeout: 75))
+        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(startedAt), 59)
+        XCTAssertTrue(app.buttons["Retry"].exists)
+        XCTAssertTrue(app.buttons["Open Settings"].exists)
+
+        XCTAssertTrue(failed.waitForNonExistence(timeout: 12))
+        XCTAssertTrue(loading.exists)
+        XCTAssertFalse(website.exists)
+        XCTAssertTrue(loading.waitForNonExistence(timeout: 40))
+        XCTAssertTrue(website.staticTexts["Ribbon Blush"].waitForExistence(timeout: 8))
+    }
+
+    @MainActor
+    func testStartupShowsConfigurationErrorWhenConnected() {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUCKY777_UI_TEST_STARTUP"] = "configurationFailure"
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["Configuration Load Failed"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Connection Failed"].exists)
+    }
+
+    @MainActor
+    func testStartupOpensConfiguredNativeGameWithoutWebsite() {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUCKY777_UI_TEST_STARTUP"] = "native"
+        app.launch()
+
+        XCTAssertTrue(app.buttons["machine-fruit"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.webViews["web-portal-page"].exists)
+        XCTAssertFalse(app.staticTexts["Loading game resources…"].exists)
+    }
+
+    @MainActor
+    func testStartupUsesLastValidConfigurationAfterServerFailureOrOfflineLaunch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["LUCKY777_UI_TEST_CACHE"] = UUID().uuidString
+        app.launchEnvironment["LUCKY777_UI_TEST_STARTUP"] = "native"
+        app.launch()
+        XCTAssertTrue(app.buttons["machine-fruit"].waitForExistence(timeout: 5))
+
+        for scenario in ["configurationFailure", "offline"] {
+            app.terminate()
+            app.launchEnvironment["LUCKY777_UI_TEST_STARTUP"] = scenario
+            app.launch()
+            XCTAssertTrue(app.buttons["machine-fruit"].waitForExistence(timeout: 5), scenario)
+            XCTAssertFalse(app.staticTexts["Configuration Load Failed"].exists)
+            XCTAssertFalse(app.staticTexts["Connection Failed"].exists)
+        }
+    }
+
+    @MainActor
+    func testDebugStartupUsesReleaseWhenDebugEntryIsInvalid() {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUCKY777_UI_TEST_STARTUP"] = "releaseFallback"
+        app.launch()
+        XCTAssertTrue(app.buttons["machine-fruit"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Configuration Load Failed"].exists)
+    }
+
+    @MainActor
     func testConfiguredBridgePassesNativeScan() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments.append("-verify-lucky777-bridge")
         app.launch()
         let website = app.webViews["web-portal-page"]
         XCTAssertTrue(website.waitForExistence(timeout: 45))
         declineTrackingIfAsked()
-        runInWebConsole("location.href='/check-native-interface?locale=zh-CN&_s=60&_openCommand=true'", in: website)
         XCTAssertTrue(website.staticTexts["window.jsbridge"].waitForExistence(timeout: 20))
         XCTAssertTrue(website.staticTexts["已注入"].exists)
         XCTAssertGreaterThanOrEqual(website.staticTexts.matching(identifier: "签名通过").count, 5)

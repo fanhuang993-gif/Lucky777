@@ -29,7 +29,8 @@ struct WebPortalEntry {
 }
 
 struct WebPortalConfiguration {
-    let entry: WebPortalEntry
+    var entry: WebPortalEntry?
+    var fallbackEntry: WebPortalEntry?
     let privacyPolicy: WebPortalEntry?
     let termsOfUse: WebPortalEntry?
     let contact: URL?
